@@ -41,7 +41,7 @@
             display: block;
         }
 
-        /* كارد تسجيل الدخول واستعادة المرور */
+        /* كارد تسجيل الدخول */
         .auth-card {
             background: #fff;
             max-width: 420px;
@@ -49,48 +49,38 @@
             padding: 30px;
             border-radius: 16px;
             box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
+            text-align: center;
         }
         .auth-card h2 {
             text-align: center;
             color: var(--primary);
-            margin-bottom: 20px;
+            margin-bottom: 12px;
             font-size: 1.5rem;
         }
-        .auth-tabs {
-            display: flex;
-            margin-bottom: 20px;
-            border-bottom: 2px solid var(--border);
-        }
-        .auth-tab {
-            flex: 1;
-            text-align: center;
-            padding: 10px;
-            cursor: pointer;
-            font-weight: 600;
+        .auth-subtitle {
             color: var(--gray);
-            border-bottom: 2px solid transparent;
-            margin-bottom: -2px;
+            font-size: 0.92rem;
+            margin-bottom: 22px;
+            line-height: 1.6;
         }
-        .auth-tab.active {
-            color: var(--primary);
-            border-bottom-color: var(--primary);
-        }
-
-        .forgot-link {
-            text-align: left;
-            margin-top: 8px;
-            margin-bottom: 15px;
-        }
-        .forgot-link a {
-            color: var(--primary);
-            font-size: 0.85rem;
-            text-decoration: none;
-            font-weight: 600;
+        .google-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 700;
             cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
         }
-        .forgot-link a:hover {
-            text-decoration: underline;
-        }
+        .google-btn:hover { background: #1d4ed8; }
+        .google-btn:disabled { opacity: 0.65; cursor: not-allowed; }
 
         /* شريط التنقل العلوي */
         header {
@@ -196,6 +186,7 @@
         }
         .form-group {
             margin-bottom: 15px;
+            text-align: right;
         }
         .form-row {
             display: grid;
@@ -236,8 +227,11 @@
             transition: background 0.2s;
         }
         .btn:hover { background: #1d4ed8; }
+        .btn:disabled { opacity: 0.65; cursor: not-allowed; }
         .btn-income { background: var(--success); }
         .btn-income:hover { background: #15803d; }
+        .btn-danger { background: var(--danger); }
+        .btn-danger:hover { background: #b91c1c; }
         .btn-warning { background: var(--warning); margin-top: 8px; }
         .btn-warning:hover { background: #b45309; }
 
@@ -296,7 +290,7 @@
         .badge.expense { background: #fee2e2; color: var(--danger); }
         .badge.banned { background: #fee2e2; color: var(--danger); }
         .badge.active-status { background: #dcfce7; color: var(--success); }
-        
+
         .action-btns button {
             background: none;
             border: none;
@@ -324,7 +318,29 @@
             margin-top: 10px;
         }
 
-        /* نافذة تعديل الحساب للأدمن (Modal) */
+        /* إشعار عائم */
+        .toast {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--dark);
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            z-index: 2000;
+            max-width: 90%;
+            text-align: center;
+        }
+        .toast.show { display: block; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+
+        /* نافذة منبثقة (Modal) */
         .modal {
             display: none;
             position: fixed;
@@ -345,114 +361,63 @@
             max-width: 400px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.2);
         }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .modal-actions .btn {
+            margin-top: 0;
+        }
+        .loading-text {
+            color: var(--gray);
+            font-size: 0.95rem;
+            margin-top: 12px;
+        }
     </style>
 </head>
 <body>
 
     <div class="container">
 
-        <!-- ================= صفحة تسجيل الدخول / إنشاء حساب ================= -->
-        <div id="authPage" class="page active">
+        <!-- ================= صفحة التحميل ================= -->
+        <div id="loadingPage" class="page active">
             <div class="auth-card">
                 <h2>إدارة الحسابات الشخصية</h2>
-                <div class="auth-tabs">
-                    <div class="auth-tab active" onclick="switchAuthMode('login')">تسجيل الدخول</div>
-                    <div class="auth-tab" onclick="switchAuthMode('register')">حساب جديد</div>
-                </div>
-
-                <form id="authForm" onsubmit="handleAuth(event)">
-                    <div class="form-group">
-                        <label for="authEmail">البريد الإلكتروني (Email)</label>
-                        <input type="email" id="authEmail" required placeholder="example@domain.com">
-                    </div>
-                    <div class="form-group">
-                        <label for="authPassword">كلمة المرور</label>
-                        <input type="password" id="authPassword" required placeholder="••••••••">
-                    </div>
-                    
-                    <!-- رابط الانتقال لصفحة نسيت كلمة المرور -->
-                    <div class="forgot-link" id="forgotPasswordContainer">
-                        <a onclick="showForgotPasswordStep1()">نسيت كلمة المرور؟</a>
-                    </div>
-
-                    <div id="authError" class="error-msg"></div>
-                    <button type="submit" class="btn" id="authSubmitBtn" style="margin-top: 15px;">دخول</button>
-                </form>
+                <p class="loading-text"><i class="fa-solid fa-spinner fa-spin"></i> جاري الاتصال بقاعدة البيانات...</p>
             </div>
         </div>
 
-        <!-- ================= صفحة استعادة كلمة المرور (صفحة مستقلة بالخطوات) ================= -->
-        <div id="forgotPasswordPage" class="page">
+        <!-- ================= صفحة تسجيل الدخول بحساب Google ================= -->
+        <div id="authPage" class="page">
             <div class="auth-card">
-                <h2>استعادة كلمة المرور</h2>
-                
-                <!-- الخطوة الأولى: إدخال الإيميل والتحقق منه -->
-                <div id="forgotStep1">
-                    <p style="color: var(--gray); font-size: 0.9rem; margin-bottom: 15px; text-align: center;">
-                        أدخل البريد الإلكتروني المسجل لحسابك للبحث عنه:
-                    </p>
-                    <form onsubmit="verifyForgotEmail(event)">
-                        <div class="form-group">
-                            <label for="verifyEmailInput">البريد الإلكتروني</label>
-                            <input type="email" id="verifyEmailInput" required placeholder="example@domain.com">
-                        </div>
-                        <div id="verifyError" class="error-msg"></div>
-                        <button type="submit" class="btn" style="margin-top: 10px;">التالي</button>
-                        <button type="button" class="btn btn-warning" style="width:100%; display:block;" onclick="backToLogin()">العودة لتسجيل الدخول</button>
-                    </form>
-                </div>
-
-                <!-- الخطوة الثانية: كتابة الرقم السري الجديد -->
-                <div id="forgotStep2" style="display: none;">
-                    <p style="color: var(--success); font-size: 0.9rem; margin-bottom: 15px; text-align: center;">
-                        تم التحقق من الحساب! أدخل كلمة المرور الجديدة:
-                    </p>
-                    <form onsubmit="executeNewPassword(event)">
-                        <div class="form-group">
-                            <label for="newPasswordInput">كلمة المرور الجديدة</label>
-                            <input type="password" id="newPasswordInput" required placeholder="••••••••">
-                        </div>
-                        <div id="resetError" class="error-msg"></div>
-                        <button type="submit" class="btn btn-income" style="margin-top: 10px;">حفظ وتغيير الرقم السري</button>
-                    </form>
-                </div>
-
-                <!-- الخطوة الثالثة: خيارات ما بعد تغيير كلمة المرور (استمرار أو خروج) -->
-                <div id="forgotStep3" style="display: none; text-align: center;">
-                    <div style="font-size: 3rem; color: var(--success); margin-bottom: 10px;">
-                        <i class="fa-solid fa-circle-check"></i>
-                    </div>
-                    <h3 style="color: var(--dark); margin-bottom: 10px; font-size: 1.2rem;">تم تغيير الرقم السري بنجاح!</h3>
-                    <p style="color: var(--gray); font-size: 0.9rem; margin-bottom: 20px;">
-                        كيف تريد المتابعة الآن؟
-                    </p>
-                    <button type="button" class="btn btn-income" style="margin-bottom: 10px;" onclick="continueAfterReset()">
-                        <i class="fa-solid fa-right-to-bracket"></i> استمرار والدخول للحساب مباشرة
-                    </button>
-                    <button type="button" class="btn btn-warning" style="width:100%; display:block;" onclick="backToLogin()">
-                        <i class="fa-solid fa-right-from-bracket"></i> الخروج والعودة لتسجيل الدخول
-                    </button>
-                </div>
-
+                <h2>إدارة الحسابات الشخصية</h2>
+                <p class="auth-subtitle">
+                    سجّل دخولك باستخدام حساب Google لحفظ ومزامنة جميع معاملاتك بشكل آمن في قاعدة بيانات Firebase Firestore.
+                </p>
+                <button type="button" class="google-btn" id="googleSignInBtn">
+                    <i class="fa-brands fa-google"></i>
+                    <span>تسجيل الدخول باستخدام Google</span>
+                </button>
+                <div id="authError" class="error-msg"></div>
             </div>
         </div>
 
         <!-- ================= التطبيق الرئيسي بعد الدخول ================= -->
         <div id="appPage" class="page">
-            
+
             <!-- شريط التنقل العلوي -->
             <header>
                 <div class="user-info">
                     <h2>لوحة الحسابات الشخصية</h2>
-                    <span id="welcomeEmail">البريد: user@example.com</span>
+                    <span id="welcomeEmail">البريد: </span>
                 </div>
                 <div class="nav-links">
-                    <button class="nav-btn active" id="navEntry" onclick="switchTab('entry')"><i class="fa-solid fa-plus-circle"></i> إدخال حركة</button>
-                    <button class="nav-btn" id="navData" onclick="switchTab('data')"><i class="fa-solid fa-table-list"></i> صفحة البيانات</button>
-                    <!-- زر لوحة تحكم المسؤول (يظهر فقط لإيميل المبرمج أحمد سليم) -->
-                    <button class="nav-btn" id="navAdmin" onclick="switchTab('admin')" style="background: #ede9fe; color: #7c3aed; display: none;"><i class="fa-solid fa-user-shield"></i> لوحة التحكم (المبرمج)</button>
+                    <button type="button" class="nav-btn active" id="navEntry"><i class="fa-solid fa-plus-circle"></i> إدخال حركة</button>
+                    <button type="button" class="nav-btn" id="navData"><i class="fa-solid fa-table-list"></i> صفحة البيانات</button>
+                    <button type="button" class="nav-btn" id="navAdmin" style="background: #ede9fe; color: #7c3aed; display: none;"><i class="fa-solid fa-user-shield"></i> لوحة التحكم (المبرمج)</button>
                 </div>
-                <button class="logout-btn" onclick="logout()" title="تسجيل خروج"><i class="fa-solid fa-right-from-bracket"></i> خروج</button>
+                <button type="button" class="logout-btn" id="logoutBtn" title="تسجيل خروج"><i class="fa-solid fa-right-from-bracket"></i> خروج</button>
             </header>
 
             <!-- لوحة الملخص المالي -->
@@ -472,14 +437,14 @@
             </div>
 
             <!-- ================= القسم الأول: صفحة إدخال حركة جديدة ================= -->
-            <div id="entrySection" class="form-container">
+            <div id="entrySection" class="page form-container active">
                 <h2 id="formTitle">إضافة حركة جديدة</h2>
-                <form id="transactionForm" onsubmit="saveTransaction(event)">
-                    <input type="hidden" id="editIndex" value="">
+                <form id="transactionForm">
+                    <input type="hidden" id="editTxId" value="">
                     <div class="form-row">
                         <div class="form-group">
                             <label for="type">نوع الحركة</label>
-                            <select id="type" required onchange="updateFormColor()">
+                            <select id="type" required>
                                 <option value="expense">مصروف يومي</option>
                                 <option value="income">دخل شهري / إيراد</option>
                             </select>
@@ -492,7 +457,7 @@
                     <div class="form-row">
                         <div class="form-group">
                             <label for="title">بيان الحركة / التفاصيل</label>
-                            <input type="text" id="title" placeholder="مثال: فاتورة كهرباء، راتب أساسي..." required>
+                            <input type="text" id="title" maxlength="160" placeholder="مثال: فاتورة كهرباء، راتب أساسي..." required>
                         </div>
                         <div class="form-group">
                             <label for="category">التصنيف / الفئة</label>
@@ -512,10 +477,10 @@
                     </div>
                     <div class="form-group">
                         <label for="amount">المبلغ (جنيه مصري)</label>
-                        <input type="number" id="amount" step="0.01" placeholder="0.00" required>
+                        <input type="number" id="amount" step="0.01" min="0.01" max="100000000" placeholder="0.00" required>
                     </div>
                     <button type="submit" class="btn" id="submitBtn">حفظ الحركة</button>
-                    <button type="button" class="btn btn-warning" id="cancelEditBtn" onclick="resetForm()">إلغاء التعديل</button>
+                    <button type="button" class="btn btn-warning" id="cancelEditBtn" style="display: none;">إلغاء التعديل</button>
                 </form>
             </div>
 
@@ -524,9 +489,9 @@
                 <div class="transactions-header">
                     <h2>سجل كافة العمليات والبيانات</h2>
                     <div class="filter-buttons">
-                        <button class="active" onclick="filterTransactions('all', this)">الكل</button>
-                        <button onclick="filterTransactions('income', this)">الدخل</button>
-                        <button onclick="filterTransactions('expense', this)">المصاريف</button>
+                        <button type="button" class="active" data-filter="all">الكل</button>
+                        <button type="button" data-filter="income">الدخل</button>
+                        <button type="button" data-filter="expense">المصاريف</button>
                     </div>
                 </div>
                 <div style="overflow-x: auto;">
@@ -540,34 +505,31 @@
                                 <th>إجراءات</th>
                             </tr>
                         </thead>
-                        <tbody id="transactionsList">
-                            <!-- تعرض العمليات هنا -->
-                        </tbody>
+                        <tbody id="transactionsList"></tbody>
                     </table>
                 </div>
             </div>
 
-            <!-- ================= القسم الثالث: لوحة تحكم المسؤول (تعديل وحظر ومسح الإيميلات) ================= -->
+            <!-- ================= القسم الثالث: لوحة تحكم المسؤول ================= -->
             <div id="adminSection" class="page transactions-container">
                 <div class="transactions-header">
-                    <h2>لوحة تحكم المسؤول (إدارة وتعديل حسابات المستخدمين)</h2>
+                    <h2>لوحة تحكم المسؤول (إدارة حسابات المستخدمين)</h2>
                 </div>
                 <p style="color: var(--gray); margin-bottom: 15px; font-size: 0.9rem;">
-                    هذه الصفحة مخصصة لك بالكامل (أحمد سليم). يمكنك من هنا تعديل بيانات الحسابات، حظر أي إيميل، أو مسح الحسابات بالكامل.
+                    يمكنك من هنا تعديل الاسم المعروض للحسابات، حظر أو تفعيل أي حساب، أو مسح بيانات الحساب من قاعدة البيانات.
                 </p>
                 <div style="overflow-x: auto;">
                     <table>
                         <thead>
                             <tr>
                                 <th>البريد الإلكتروني</th>
+                                <th>الاسم</th>
                                 <th>عدد العمليات</th>
                                 <th>حالة الحساب</th>
-                                <th>إجراءات الإدارة (تعديل / حظر / مسح)</th>
+                                <th>إجراءات الإدارة</th>
                             </tr>
                         </thead>
-                        <tbody id="adminUsersList">
-                            <!-- قائمة المستخدمين تظهر هنا -->
-                        </tbody>
+                        <tbody id="adminUsersList"></tbody>
                     </table>
                 </div>
             </div>
@@ -580,255 +542,392 @@
     <div id="editUserModal" class="modal">
         <div class="modal-content">
             <h3 style="margin-bottom: 15px; color: var(--primary);">تعديل بيانات الحساب</h3>
-            <form onsubmit="saveUserEdit(event)">
-                <input type="hidden" id="oldUserEmail">
+            <form id="editUserForm">
+                <input type="hidden" id="editUserUid">
                 <div class="form-group">
-                    <label for="editUserEmailInput">البريد الإلكتروني الجديد</label>
-                    <input type="email" id="editUserEmailInput" required>
+                    <label for="editUserEmailDisplay">البريد الإلكتروني</label>
+                    <input type="email" id="editUserEmailDisplay" disabled>
                 </div>
                 <div class="form-group">
-                    <label for="editUserPasswordInput">كلمة المرور الجديدة</label>
-                    <input type="text" id="editUserPasswordInput" required>
+                    <label for="editUserNameInput">الاسم المعروض</label>
+                    <input type="text" id="editUserNameInput" maxlength="100" required>
                 </div>
-                <button type="submit" class="btn" style="margin-bottom: 8px;">تحديث الحساب</button>
-                <button type="button" class="btn btn-warning" style="width:100%; display:block;" onclick="closeEditModal()">إلغاء</button>
+                <button type="submit" class="btn" id="saveUserEditBtn" style="margin-bottom: 8px;">تحديث الحساب</button>
+                <button type="button" class="btn btn-warning" id="closeEditModalBtn">إلغاء</button>
             </form>
         </div>
     </div>
 
-    <script>
-        const ADMIN_EMAIL = "ahmed.adelgin@gmail.com"; 
-        const ADMIN_DEFAULT_PASS = "0178298806";
+    <!-- نافذة تأكيد الحذف (Modal) -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 12px; color: var(--danger);">تأكيد الإجراء</h3>
+            <p id="confirmMessage" style="color: var(--dark); font-size: 0.95rem; line-height: 1.6;"></p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-danger" id="confirmOkBtn">تأكيد</button>
+                <button type="button" class="btn btn-warning" id="confirmCancelBtn">إلغاء</button>
+            </div>
+        </div>
+    </div>
 
-        let currentUserEmail = null;
-        let forgotTargetEmail = null; 
-        let isRegisterMode = false;
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+        import {
+            getAuth,
+            GoogleAuthProvider,
+            onAuthStateChanged,
+            signInWithPopup,
+            signOut
+        } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            getDocFromServer,
+            setDoc,
+            updateDoc,
+            collection,
+            query,
+            where,
+            limit,
+            getDocs,
+            writeBatch,
+            serverTimestamp,
+            increment
+        } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+        // ================= إعداد الثوابت المطابقة لـ firebase-blueprint.json =================
+        const ADMIN_EMAIL = 'ahmed.adelgin@gmail.com';
+        const ALLOWED_CATEGORIES = [
+            'سكن ومرافق',
+            'طعام ومشتريات',
+            'مواصلات وبنزين',
+            'اتصالات وفواتير',
+            'التزامات وأقساط',
+            'ترفيه وخروج',
+            'صحة وعلاج',
+            'دخل أساسي / راتب',
+            'عمل حر وأرباح',
+            'نثريات وطوارئ'
+        ];
+        const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+        const TITLE_MAX_LEN = 160;
+        const DISPLAY_NAME_MAX_LEN = 100;
+        const AMOUNT_MAX = 100000000;
+
+        const OperationType = {
+            CREATE: 'create',
+            UPDATE: 'update',
+            DELETE: 'delete',
+            LIST: 'list',
+            GET: 'get',
+            WRITE: 'write'
+        };
+
+        // ================= تهيئة Firebase =================
+        const firebaseConfig = await fetch('/firebase-applet-config.json').then((r) => r.json());
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+        const googleProvider = new GoogleAuthProvider();
+
+        function handleFirestoreError(error, operationType, path) {
+            const errMsg = error instanceof Error ? error.message : String(error);
+            const errInfo = {
+                error: errMsg,
+                authInfo: {
+                    userId: auth.currentUser?.uid,
+                    email: auth.currentUser?.email,
+                    emailVerified: auth.currentUser?.emailVerified,
+                    isAnonymous: auth.currentUser?.isAnonymous,
+                    tenantId: auth.currentUser?.tenantId,
+                    providerInfo: auth.currentUser?.providerData?.map((provider) => ({
+                        providerId: provider.providerId,
+                        email: provider.email
+                    })) || []
+                },
+                operationType,
+                path
+            };
+            console.error('Firestore Error: ', JSON.stringify(errInfo));
+            if (errMsg.includes('Quota exceeded')) {
+                const dbUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
+                showToast(`تم تجاوز الحصة اليومية المجانية لقاعدة البيانات. تتجدد غداً. رابط الإدارة: ${dbUrl}`, 'error');
+            }
+            throw new Error(JSON.stringify(errInfo));
+        }
+
+        async function testConnection() {
+            try {
+                await getDocFromServer(doc(db, 'test', 'connection'));
+            } catch (error) {
+                if (error instanceof Error && error.message.includes('the client is offline')) {
+                    console.error('Please check your Firebase configuration.');
+                    showToast('تعذر الاتصال بقاعدة البيانات. يرجى التحقق من الاتصال بالإنترنت.', 'error');
+                }
+            }
+        }
+        testConnection();
+
+        // ================= حالة التطبيق =================
+        let currentUser = null;
+        let currentProfile = null;
+        let isUserAdmin = false;
+        let cachedTransactions = [];
+        let cachedAdminUsers = [];
         let currentFilter = 'all';
+        let toastTimer = null;
+        let pendingConfirmAction = null;
 
-        document.getElementById('date').valueAsDate = new Date();
+        // ================= عناصر DOM =================
+        const loadingPage = document.getElementById('loadingPage');
+        const authPage = document.getElementById('authPage');
+        const appPage = document.getElementById('appPage');
+        const authError = document.getElementById('authError');
+        const googleSignInBtn = document.getElementById('googleSignInBtn');
+        const welcomeEmail = document.getElementById('welcomeEmail');
+        const navEntry = document.getElementById('navEntry');
+        const navData = document.getElementById('navData');
+        const navAdmin = document.getElementById('navAdmin');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const summaryCards = document.getElementById('summaryCards');
+        const entrySection = document.getElementById('entrySection');
+        const dataSection = document.getElementById('dataSection');
+        const adminSection = document.getElementById('adminSection');
+        const transactionForm = document.getElementById('transactionForm');
+        const editTxIdInput = document.getElementById('editTxId');
+        const typeInput = document.getElementById('type');
+        const dateInput = document.getElementById('date');
+        const titleInput = document.getElementById('title');
+        const categoryInput = document.getElementById('category');
+        const amountInput = document.getElementById('amount');
+        const formTitle = document.getElementById('formTitle');
+        const submitBtn = document.getElementById('submitBtn');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+        const transactionsList = document.getElementById('transactionsList');
+        const adminUsersList = document.getElementById('adminUsersList');
+        const totalIncomeEl = document.getElementById('totalIncome');
+        const totalExpenseEl = document.getElementById('totalExpense');
+        const netBalanceEl = document.getElementById('netBalance');
+        const editUserModal = document.getElementById('editUserModal');
+        const editUserForm = document.getElementById('editUserForm');
+        const editUserUidInput = document.getElementById('editUserUid');
+        const editUserEmailDisplay = document.getElementById('editUserEmailDisplay');
+        const editUserNameInput = document.getElementById('editUserNameInput');
+        const closeEditModalBtn = document.getElementById('closeEditModalBtn');
+        const confirmModal = document.getElementById('confirmModal');
+        const confirmMessage = document.getElementById('confirmMessage');
+        const confirmOkBtn = document.getElementById('confirmOkBtn');
+        const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+        const toastEl = document.getElementById('toast');
 
-        function ensureAdminAccount() {
-            let users = JSON.parse(localStorage.getItem('app_email_users')) || {};
-            if (!users[ADMIN_EMAIL]) {
-                users[ADMIN_EMAIL] = { password: ADMIN_DEFAULT_PASS, banned: false, transactions: [] };
-                localStorage.setItem('app_email_users', JSON.stringify(users));
-            }
+        dateInput.valueAsDate = new Date();
+
+        // ================= أدوات مساعدة للواجهة =================
+        function showPage(pageEl) {
+            loadingPage.classList.remove('active');
+            authPage.classList.remove('active');
+            appPage.classList.remove('active');
+            pageEl.classList.add('active');
         }
-        ensureAdminAccount();
 
-        function switchAuthMode(mode) {
-            isRegisterMode = (mode === 'register');
-            document.querySelectorAll('.auth-tab').forEach(tab => tab.classList.remove('active'));
-            event.target.classList.add('active');
-            
-            const submitBtn = document.getElementById('authSubmitBtn');
-            const forgotLink = document.getElementById('forgotPasswordContainer');
-
-            if (isRegisterMode) {
-                submitBtn.textContent = 'إنشاء حساب جديد';
-                submitBtn.classList.add('btn-income');
-                forgotLink.style.display = 'none';
-            } else {
-                submitBtn.textContent = 'دخول';
-                submitBtn.classList.remove('btn-income');
-                forgotLink.style.display = 'block';
-            }
-            document.getElementById('authError').textContent = '';
+        function showToast(message, kind = 'info') {
+            toastEl.textContent = message;
+            toastEl.className = `toast show ${kind}`;
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastEl.classList.remove('show');
+            }, 3500);
         }
 
-        function handleAuth(e) {
-            e.preventDefault();
-            const email = document.getElementById('authEmail').value.trim().toLowerCase();
-            const password = document.getElementById('authPassword').value.trim();
-            const errorEl = document.getElementById('authError');
+        function openConfirm(message, onConfirm) {
+            confirmMessage.textContent = message;
+            pendingConfirmAction = onConfirm;
+            confirmModal.classList.add('active');
+        }
 
-            let users = JSON.parse(localStorage.getItem('app_email_users')) || {};
+        function closeConfirm() {
+            pendingConfirmAction = null;
+            confirmModal.classList.remove('active');
+        }
 
-            if (isRegisterMode) {
-                if (users[email]) {
-                    errorEl.textContent = 'هذا البريد الإلكتروني مسجل مسبقاً، قم بتسجيل الدخول.';
-                    return;
+        function formatMoney(val) {
+            return `${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م`;
+        }
+
+        function sanitizeDisplayName(rawName, email) {
+            const fallback = (email ? email.split('@')[0] : 'مستخدم').slice(0, DISPLAY_NAME_MAX_LEN);
+            const cleaned = (rawName || fallback).trim().slice(0, DISPLAY_NAME_MAX_LEN);
+            return cleaned || 'مستخدم';
+        }
+
+        // ================= المصادقة وإدارة الملف الشخصي =================
+        async function ensureUserProfile(user) {
+            const userPath = `users/${user.uid}`;
+            const userRef = doc(db, 'users', user.uid);
+            let snap;
+            try {
+                snap = await getDoc(userRef);
+            } catch (error) {
+                handleFirestoreError(error, OperationType.GET, userPath);
+            }
+
+            if (!snap.exists()) {
+                const email = (user.email || '').trim().toLowerCase();
+                const displayName = sanitizeDisplayName(user.displayName, email);
+                const newProfile = {
+                    uid: user.uid,
+                    email,
+                    displayName,
+                    banned: false,
+                    transactionCount: 0,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                };
+                try {
+                    await setDoc(userRef, newProfile);
+                } catch (error) {
+                    handleFirestoreError(error, OperationType.CREATE, userPath);
                 }
-                users[email] = { password: password, banned: false, transactions: [] };
-                localStorage.setItem('app_email_users', JSON.stringify(users));
-                alert('تم إنشاء الحساب بنجاح! يمكنك تسجيل الدخول الآن.');
-                switchAuthMode('login');
-                document.getElementById('authForm').reset();
-            } else {
-                if (!users[email] || users[email].password !== password) {
-                    errorEl.textContent = 'البريد الإلكتروني أو كلمة المرور غير صحيحة!';
-                    return;
-                }
-                if (users[email].banned) {
-                    errorEl.textContent = 'عذراً، تم حظر هذا البريد الإلكتروني من قبل المسؤول!';
-                    return;
-                }
+                return { uid: user.uid, email, displayName, banned: false, transactionCount: 0 };
+            }
 
-                currentUserEmail = email;
-                localStorage.setItem('current_logged_email', currentUserEmail);
-                document.getElementById('authForm').reset();
-                initApp();
+            return { id: snap.id, ...snap.data() };
+        }
+
+        async function checkIsAdmin(user) {
+            if (!user || !user.emailVerified) return false;
+            if ((user.email || '').trim().toLowerCase() === ADMIN_EMAIL) return true;
+            try {
+                const adminSnap = await getDoc(doc(db, 'admins', user.uid));
+                return adminSnap.exists();
+            } catch {
+                return false;
             }
         }
 
-        // ================= خطوات استعادة كلمة المرور =================
-        function showForgotPasswordStep1() {
-            document.getElementById('authPage').classList.remove('active');
-            document.getElementById('forgotPasswordPage').classList.add('active');
-            document.getElementById('forgotStep1').style.display = 'block';
-            document.getElementById('forgotStep2').style.display = 'none';
-            document.getElementById('forgotStep3').style.display = 'none';
-            document.getElementById('verifyEmailInput').value = '';
-            document.getElementById('verifyError').textContent = '';
-        }
-
-        function verifyForgotEmail(e) {
-            e.preventDefault();
-            const email = document.getElementById('verifyEmailInput').value.trim().toLowerCase();
-            const errorEl = document.getElementById('verifyError');
-
-            let users = JSON.parse(localStorage.getItem('app_email_users')) || {};
-
-            if (!users[email]) {
-                errorEl.textContent = 'عذراً، هذا البريد الإلكتروني غير مسجل لدينا!';
-                return;
-            }
-
-            forgotTargetEmail = email;
-            errorEl.textContent = '';
-            document.getElementById('forgotStep1').style.display = 'none';
-            document.getElementById('forgotStep2').style.display = 'block';
-            document.getElementById('newPasswordInput').value = '';
-            document.getElementById('resetError').textContent = '';
-        }
-
-        function executeNewPassword(e) {
-            e.preventDefault();
-            const newPassword = document.getElementById('newPasswordInput').value.trim();
-            const errorEl = document.getElementById('resetError');
-
-            let users = JSON.parse(localStorage.getItem('app_email_users')) || {};
-
-            if (!users[forgotTargetEmail]) {
-                errorEl.textContent = 'حدث خطأ ما، يرجى إعادة المحاولة.';
-                return;
-            }
-
-            // حفظ الرقم السري الجديد
-            users[forgotTargetEmail].password = newPassword;
-            localStorage.setItem('app_email_users', JSON.stringify(users));
-
-            // الانتقال للخطوة الثالثة (خيارات ما بعد التغيير: استمرار أو خروج)
-            document.getElementById('forgotStep2').style.display = 'none';
-            document.getElementById('forgotStep3').style.display = 'block';
-        }
-
-        // اختيار الاستمرار والدخول المباشر للحساب
-        function continueAfterReset() {
-            if (forgotTargetEmail) {
-                currentUserEmail = forgotTargetEmail;
-                localStorage.setItem('current_logged_email', currentUserEmail);
-                initApp();
-            } else {
-                backToLogin();
-            }
-        }
-
-        function backToLogin() {
-            forgotTargetEmail = null;
-            document.getElementById('forgotPasswordPage').classList.remove('active');
-            document.getElementById('authPage').classList.add('active');
-        }
-
-        function logout() {
-            currentUserEmail = null;
-            localStorage.removeItem('current_logged_email');
-            document.getElementById('appPage').classList.remove('active');
-            document.getElementById('authPage').classList.add('active');
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            const savedEmail = localStorage.getItem('current_logged_email');
-            if (savedEmail) {
-                let users = JSON.parse(localStorage.getItem('app_email_users')) || {};
-                const cleanEmail = savedEmail.trim().toLowerCase();
-                if (users[cleanEmail] && !users[cleanEmail].banned) {
-                    currentUserEmail = cleanEmail;
-                    initApp();
-                }
+        googleSignInBtn.addEventListener('click', async () => {
+            authError.textContent = '';
+            googleSignInBtn.disabled = true;
+            try {
+                await signInWithPopup(auth, googleProvider);
+            } catch (error) {
+                const msg = error?.code === 'auth/popup-closed-by-user'
+                    ? 'تم إغلاق نافذة تسجيل الدخول قبل الإكمال.'
+                    : 'تعذر تسجيل الدخول بحساب Google. يرجى المحاولة مرة أخرى.';
+                authError.textContent = msg;
+            } finally {
+                googleSignInBtn.disabled = false;
             }
         });
 
-        function initApp() {
-            document.getElementById('authPage').classList.remove('active');
-            document.getElementById('forgotPasswordPage').classList.remove('active');
-            document.getElementById('appPage').classList.add('active');
-            document.getElementById('welcomeEmail').textContent = `البريد: ${currentUserEmail}`;
+        logoutBtn.addEventListener('click', async () => {
+            try {
+                await signOut(auth);
+            } catch (error) {
+                showToast('حدث خطأ أثناء تسجيل الخروج.', 'error');
+            }
+        });
 
-            const adminNavBtn = document.getElementById('navAdmin');
-            if (currentUserEmail === ADMIN_EMAIL) {
-                adminNavBtn.style.display = 'inline-block';
-            } else {
-                adminNavBtn.style.display = 'none';
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                currentUser = null;
+                currentProfile = null;
+                isUserAdmin = false;
+                cachedTransactions = [];
+                cachedAdminUsers = [];
+                resetForm();
+                showPage(authPage);
+                return;
             }
 
-            switchTab('entry');
-            renderApp();
-        }
+            if (!user.emailVerified) {
+                authError.textContent = 'يرجى استخدام حساب Google موثّق بالبريد الإلكتروني.';
+                await signOut(auth);
+                return;
+            }
 
+            showPage(loadingPage);
+            try {
+                const profile = await ensureUserProfile(user);
+                if (profile.banned) {
+                    authError.textContent = 'عذراً، تم حظر هذا الحساب من قبل المسؤول!';
+                    await signOut(auth);
+                    return;
+                }
+
+                currentUser = user;
+                currentProfile = profile;
+                isUserAdmin = await checkIsAdmin(user);
+
+                welcomeEmail.textContent = `البريد: ${profile.email}`;
+                navAdmin.style.display = isUserAdmin ? 'inline-block' : 'none';
+                authError.textContent = '';
+
+                showPage(appPage);
+                switchTab('entry');
+                await loadTransactions();
+            } catch (error) {
+                showPage(authPage);
+                authError.textContent = 'تعذر تحميل بيانات الحساب من قاعدة البيانات. يرجى المحاولة مجدداً.';
+            }
+        });
+
+        // ================= التنقل بين الأقسام =================
         function switchTab(tabName) {
-            const entrySec = document.getElementById('entrySection');
-            const dataSec = document.getElementById('dataSection');
-            const adminSec = document.getElementById('adminSection');
-            const summaryCards = document.getElementById('summaryCards');
-
-            const navEntry = document.getElementById('navEntry');
-            const navData = document.getElementById('navData');
-            const navAdmin = document.getElementById('navAdmin');
-
-            entrySec.classList.remove('active');
-            dataSec.classList.remove('active');
-            adminSec.classList.remove('active');
+            entrySection.classList.remove('active');
+            dataSection.classList.remove('active');
+            adminSection.classList.remove('active');
             navEntry.classList.remove('active');
             navData.classList.remove('active');
-            if(navAdmin) navAdmin.classList.remove('active');
+            navAdmin.classList.remove('active');
             summaryCards.style.display = 'grid';
 
             if (tabName === 'entry') {
-                entrySec.classList.add('active');
+                entrySection.classList.add('active');
                 navEntry.classList.add('active');
             } else if (tabName === 'data') {
-                dataSec.classList.add('active');
+                dataSection.classList.add('active');
                 navData.classList.add('active');
-                renderApp();
-            } else if (tabName === 'admin') {
-                adminSec.classList.add('active');
-                if(navAdmin) navAdmin.classList.add('active');
+                renderTransactions();
+            } else if (tabName === 'admin' && isUserAdmin) {
+                adminSection.classList.add('active');
+                navAdmin.classList.add('active');
                 summaryCards.style.display = 'none';
-                renderAdminUsers();
+                loadAdminUsers();
             }
         }
 
-        function getUserData() {
-            let users = JSON.parse(localStorage.getItem('app_email_users')) || {};
-            return users[currentUserEmail] ? users[currentUserEmail].transactions : [];
-        }
+        navEntry.addEventListener('click', () => switchTab('entry'));
+        navData.addEventListener('click', async () => {
+            switchTab('data');
+            await loadTransactions();
+        });
+        navAdmin.addEventListener('click', () => switchTab('admin'));
 
-        function saveUserData(transactions) {
-            let users = JSON.parse(localStorage.getItem('app_email_users')) || {};
-            if (users[currentUserEmail]) {
-                users[currentUserEmail].transactions = transactions;
-                localStorage.setItem('app_email_users', JSON.stringify(users));
+        // ================= إدارة العمليات (Transactions) =================
+        async function loadTransactions() {
+            if (!currentUser) return;
+            const path = `users/${currentUser.uid}/transactions`;
+            try {
+                const q = query(
+                    collection(db, 'users', currentUser.uid, 'transactions'),
+                    where('ownerId', '==', currentUser.uid),
+                    limit(100)
+                );
+                const snapshot = await getDocs(q);
+                cachedTransactions = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+                renderTransactions();
+            } catch (error) {
+                handleFirestoreError(error, OperationType.LIST, path);
             }
         }
 
         function updateFormColor() {
-            const type = document.getElementById('type').value;
-            const submitBtn = document.getElementById('submitBtn');
-            const editIndex = document.getElementById('editIndex').value;
-            
-            if (editIndex === "") {
-                if (type === 'income') {
+            if (editTxIdInput.value === '') {
+                if (typeInput.value === 'income') {
                     submitBtn.classList.add('btn-income');
                     submitBtn.textContent = 'حفظ الدخل';
                 } else {
@@ -838,229 +937,407 @@
             }
         }
 
-        function saveTransaction(e) {
-            e.preventDefault();
-            let transactions = getUserData();
+        typeInput.addEventListener('change', updateFormColor);
 
-            const editIndex = document.getElementById('editIndex').value;
-            const newTransaction = {
-                id: editIndex === "" ? Date.now() : transactions[editIndex].id,
-                type: document.getElementById('type').value,
-                date: document.getElementById('date').value,
-                title: document.getElementById('title').value,
-                category: document.getElementById('category').value,
-                amount: parseFloat(document.getElementById('amount').value)
-            };
-
-            if (editIndex === "") {
-                transactions.push(newTransaction);
-            } else {
-                transactions[editIndex] = newTransaction;
-            }
-
-            saveUserData(transactions);
-            resetForm();
-            renderApp();
-            switchTab('data');
+        function resetForm() {
+            transactionForm.reset();
+            editTxIdInput.value = '';
+            dateInput.valueAsDate = new Date();
+            formTitle.textContent = 'إضافة حركة جديدة';
+            submitBtn.textContent = 'حفظ الحركة';
+            cancelEditBtn.style.display = 'none';
+            updateFormColor();
         }
 
-        function editTransaction(id) {
-            let transactions = getUserData();
-            const index = transactions.findIndex(t => t.id === id);
-            if (index === -1) return;
+        cancelEditBtn.addEventListener('click', resetForm);
 
-            const t = transactions[index];
-            document.getElementById('editIndex').value = index;
-            document.getElementById('type').value = t.type;
-            document.getElementById('date').value = t.date;
-            document.getElementById('title').value = t.title;
-            document.getElementById('category').value = t.category;
-            document.getElementById('amount').value = t.amount;
+        transactionForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
 
-            document.getElementById('formTitle').textContent = 'تعديل الحركة الحسابية';
-            document.getElementById('submitBtn').textContent = 'تحديث البيانات';
-            document.getElementById('submitBtn').classList.remove('btn-income');
-            document.getElementById('cancelEditBtn').style.display = 'block';
+            const type = typeInput.value;
+            const date = dateInput.value.trim();
+            const title = titleInput.value.trim().slice(0, TITLE_MAX_LEN);
+            const category = categoryInput.value;
+            const amount = parseFloat(amountInput.value);
+
+            if (!['income', 'expense'].includes(type)) {
+                showToast('نوع الحركة غير صالح.', 'error');
+                return;
+            }
+            if (!DATE_PATTERN.test(date)) {
+                showToast('صيغة التاريخ غير صالحة.', 'error');
+                return;
+            }
+            if (!title) {
+                showToast('يرجى إدخال بيان الحركة.', 'error');
+                return;
+            }
+            if (!ALLOWED_CATEGORIES.includes(category)) {
+                showToast('التصنيف المختار غير صالح.', 'error');
+                return;
+            }
+            if (!Number.isFinite(amount) || amount <= 0 || amount > AMOUNT_MAX) {
+                showToast('يرجى إدخال مبلغ صحيح أكبر من صفر.', 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            const editId = editTxIdInput.value;
+            const txCollectionPath = `users/${currentUser.uid}/transactions`;
+
+            try {
+                if (!editId) {
+                    const newTxRef = doc(collection(db, 'users', currentUser.uid, 'transactions'));
+                    const userRef = doc(db, 'users', currentUser.uid);
+                    const batch = writeBatch(db);
+                    batch.set(newTxRef, {
+                        ownerId: currentUser.uid,
+                        type,
+                        date,
+                        title,
+                        category,
+                        amount,
+                        createdAt: serverTimestamp(),
+                        updatedAt: serverTimestamp()
+                    });
+                    batch.update(userRef, {
+                        transactionCount: increment(1),
+                        updatedAt: serverTimestamp()
+                    });
+                    await batch.commit();
+                    showToast('تم حفظ الحركة في قاعدة البيانات بنجاح.', 'success');
+                } else {
+                    const txRef = doc(db, 'users', currentUser.uid, 'transactions', editId);
+                    await updateDoc(txRef, {
+                        type,
+                        date,
+                        title,
+                        category,
+                        amount,
+                        updatedAt: serverTimestamp()
+                    });
+                    showToast('تم تحديث الحركة بنجاح.', 'success');
+                }
+
+                resetForm();
+                await loadTransactions();
+                switchTab('data');
+            } catch (error) {
+                showToast('تعذر حفظ الحركة. يرجى المحاولة مرة أخرى.', 'error');
+                handleFirestoreError(error, editId ? OperationType.UPDATE : OperationType.CREATE, editId ? `${txCollectionPath}/${editId}` : txCollectionPath);
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+
+        function startEditTransaction(tx) {
+            editTxIdInput.value = tx.id;
+            typeInput.value = tx.type;
+            dateInput.value = tx.date;
+            titleInput.value = tx.title;
+            categoryInput.value = tx.category;
+            amountInput.value = tx.amount;
+
+            formTitle.textContent = 'تعديل الحركة الحسابية';
+            submitBtn.textContent = 'تحديث البيانات';
+            submitBtn.classList.remove('btn-income');
+            cancelEditBtn.style.display = 'block';
 
             switchTab('entry');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function deleteTransaction(id) {
-            if (confirm('هل أنت متأكد من حذف هذه الحركة؟')) {
-                let transactions = getUserData();
-                transactions = transactions.filter(t => t.id !== id);
-                saveUserData(transactions);
-                renderApp();
-            }
+        function requestDeleteTransaction(txId) {
+            openConfirm('هل أنت متأكد من حذف هذه الحركة؟', async () => {
+                if (!currentUser) return;
+                const path = `users/${currentUser.uid}/transactions/${txId}`;
+                try {
+                    const txRef = doc(db, 'users', currentUser.uid, 'transactions', txId);
+                    const userRef = doc(db, 'users', currentUser.uid);
+                    const batch = writeBatch(db);
+                    batch.delete(txRef);
+                    batch.update(userRef, {
+                        transactionCount: increment(-1),
+                        updatedAt: serverTimestamp()
+                    });
+                    await batch.commit();
+                    showToast('تم حذف الحركة بنجاح.', 'success');
+                    await loadTransactions();
+                } catch (error) {
+                    showToast('تعذر حذف الحركة.', 'error');
+                    handleFirestoreError(error, OperationType.DELETE, path);
+                }
+            });
         }
 
-        function resetForm() {
-            document.getElementById('transactionForm').reset();
-            document.getElementById('editIndex').value = '';
-            document.getElementById('date').valueAsDate = new Date();
-            document.getElementById('formTitle').textContent = 'إضافة حركة جديدة';
-            document.getElementById('submitBtn').textContent = 'حفظ الحركة';
-            document.getElementById('cancelEditBtn').style.display = 'none';
-            updateFormColor();
-        }
+        document.querySelectorAll('.filter-buttons button').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                currentFilter = btn.dataset.filter;
+                document.querySelectorAll('.filter-buttons button').forEach((b) => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderTransactions();
+            });
+        });
 
-        function filterTransactions(type, btn) {
-            currentFilter = type;
-            document.querySelectorAll('.filter-buttons button').forEach(b => b.classList.remove('active'));
-            if (btn) btn.classList.add('active');
-            renderApp();
-        }
-
-        function renderApp() {
-            const transactions = getUserData();
-
-            const totalIncome = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
-            const totalExpense = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+        function renderTransactions() {
+            const totalIncome = cachedTransactions
+                .filter((t) => t.type === 'income')
+                .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+            const totalExpense = cachedTransactions
+                .filter((t) => t.type === 'expense')
+                .reduce((sum, t) => sum + Number(t.amount || 0), 0);
             const net = totalIncome - totalExpense;
 
-            document.getElementById('totalIncome').textContent = totalIncome.toLocaleString('en-US', {minimumFractionDigits: 2}) + ' ج.م';
-            document.getElementById('totalExpense').textContent = totalExpense.toLocaleString('en-US', {minimumFractionDigits: 2}) + ' ج.م';
-            document.getElementById('netBalance').textContent = net.toLocaleString('en-US', {minimumFractionDigits: 2}) + ' ج.م';
+            totalIncomeEl.textContent = formatMoney(totalIncome);
+            totalExpenseEl.textContent = formatMoney(totalExpense);
+            netBalanceEl.textContent = formatMoney(net);
 
-            const listEl = document.getElementById('transactionsList');
-            listEl.innerHTML = '';
+            transactionsList.textContent = '';
 
-            let filtered = transactions;
-            if (currentFilter !== 'all') {
-                filtered = transactions.filter(t => t.type === currentFilter);
-            }
+            let filtered = currentFilter === 'all'
+                ? [...cachedTransactions]
+                : cachedTransactions.filter((t) => t.type === currentFilter);
 
             filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
 
             if (filtered.length === 0) {
-                listEl.innerHTML = `<tr><td colspan="5" class="empty-state">لا توجد حركات مسجلة حتى الآن</td></tr>`;
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 5;
+                td.className = 'empty-state';
+                td.textContent = 'لا توجد حركات مسجلة حتى الآن';
+                tr.appendChild(td);
+                transactionsList.appendChild(tr);
                 return;
             }
 
-            filtered.forEach(t => {
+            filtered.forEach((t) => {
                 const tr = document.createElement('tr');
-                const badgeClass = t.type === 'income' ? 'income' : 'expense';
-                const sign = t.type === 'income' ? '+' : '-';
 
-                tr.innerHTML = `
-                    <td>${t.date}</td>
-                    <td><strong>${t.title}</strong></td>
-                    <td><span class="badge ${badgeClass}">${t.category}</span></td>
-                    <td style="font-weight: 700; color: ${t.type === 'income' ? 'var(--success)' : 'var(--danger)'}">${sign}${t.amount.toLocaleString('en-US', {minimumFractionDigits: 2})} ج.م</td>
-                    <td class="action-btns">
-                        <button class="edit-btn" onclick="editTransaction(${t.id})" title="تعديل"><i class="fa-solid fa-pen-to-square"></i></button>
-                        <button class="delete-btn" onclick="deleteTransaction(${t.id})" title="حذف"><i class="fa-solid fa-trash"></i></button>
-                    </td>
-                `;
-                listEl.appendChild(tr);
+                const tdDate = document.createElement('td');
+                tdDate.textContent = t.date;
+
+                const tdTitle = document.createElement('td');
+                const strong = document.createElement('strong');
+                strong.textContent = t.title;
+                tdTitle.appendChild(strong);
+
+                const tdCat = document.createElement('td');
+                const badge = document.createElement('span');
+                badge.className = `badge ${t.type === 'income' ? 'income' : 'expense'}`;
+                badge.textContent = t.category;
+                tdCat.appendChild(badge);
+
+                const tdAmount = document.createElement('td');
+                tdAmount.style.fontWeight = '700';
+                tdAmount.style.color = t.type === 'income' ? 'var(--success)' : 'var(--danger)';
+                tdAmount.textContent = `${t.type === 'income' ? '+' : '-'}${formatMoney(t.amount)}`;
+
+                const tdActions = document.createElement('td');
+                tdActions.className = 'action-btns';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'edit-btn';
+                editBtn.title = 'تعديل';
+                const editIcon = document.createElement('i');
+                editIcon.className = 'fa-solid fa-pen-to-square';
+                editBtn.appendChild(editIcon);
+                editBtn.addEventListener('click', () => startEditTransaction(t));
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'delete-btn';
+                delBtn.title = 'حذف';
+                const delIcon = document.createElement('i');
+                delIcon.className = 'fa-solid fa-trash';
+                delBtn.appendChild(delIcon);
+                delBtn.addEventListener('click', () => requestDeleteTransaction(t.id));
+
+                tdActions.appendChild(editBtn);
+                tdActions.appendChild(delBtn);
+
+                tr.appendChild(tdDate);
+                tr.appendChild(tdTitle);
+                tr.appendChild(tdCat);
+                tr.appendChild(tdAmount);
+                tr.appendChild(tdActions);
+                transactionsList.appendChild(tr);
             });
         }
 
-        // ================= لوحة تحكم المسؤول (أحمد سليم) =================
+        // ================= لوحة تحكم المسؤول =================
+        async function loadAdminUsers() {
+            if (!isUserAdmin) return;
+            try {
+                const q = query(collection(db, 'users'), limit(100));
+                const snapshot = await getDocs(q);
+                cachedAdminUsers = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+                renderAdminUsers();
+            } catch (error) {
+                showToast('تعذر تحميل قائمة المستخدمين.', 'error');
+                handleFirestoreError(error, OperationType.LIST, 'users');
+            }
+        }
+
         function renderAdminUsers() {
-            let users = JSON.parse(localStorage.getItem('app_email_users')) || {};
-            const adminListEl = document.getElementById('adminUsersList');
-            adminListEl.innerHTML = '';
+            adminUsersList.textContent = '';
 
-            const emails = Object.keys(users);
-            if (emails.length === 0) {
-                adminListEl.innerHTML = `<tr><td colspan="4" class="empty-state">لا توجد أي حسابات مسجلة حتى الآن</td></tr>`;
+            if (cachedAdminUsers.length === 0) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 5;
+                td.className = 'empty-state';
+                td.textContent = 'لا توجد أي حسابات مسجلة حتى الآن';
+                tr.appendChild(td);
+                adminUsersList.appendChild(tr);
                 return;
             }
 
-            emails.forEach(email => {
-                const userData = users[email];
-                const isBanned = userData.banned || false;
-                const txCount = userData.transactions ? userData.transactions.length : 0;
-                
+            cachedAdminUsers.forEach((userData) => {
                 const tr = document.createElement('tr');
-                const statusBadge = isBanned ? '<span class="badge banned">محظور</span>' : '<span class="badge active-status">نشط</span>';
-                const banBtnText = isBanned ? '<i class="fa-solid fa-check"></i> إلغاء الحظر' : '<i class="fa-solid fa-ban"></i> حظر';
-                const banBtnClass = isBanned ? 'btn-income' : '';
+                const isThisAdmin = userData.email === ADMIN_EMAIL;
 
-                tr.innerHTML = `
-                    <td><strong>${email}</strong> ${email === ADMIN_EMAIL ? '(المسؤول - أحمد سليم)' : ''}</td>
-                    <td>${txCount} حركة</td>
-                    <td>${statusBadge}</td>
-                    <td>
-                        <button class="nav-btn" onclick="openEditModal('${email}')" style="background:#dbeafe; color:var(--primary); padding: 5px 10px; font-size: 0.8rem; margin-left:3px;"><i class="fa-solid fa-user-pen"></i> تعديل</button>
-                        ${email !== ADMIN_EMAIL ? `
-                            <button class="nav-btn ${banBtnClass}" onclick="toggleBanEmail('${email}')" style="margin-left: 3px; padding: 5px 10px; font-size: 0.8rem;">${banBtnText}</button>
-                            <button class="delete-btn" onclick="deleteUserEmail('${email}')" title="مسح الحساب نهائياً"><i class="fa-solid fa-trash-can"></i> مسح</button>
-                        ` : ''}
-                    </td>
-                `;
-                adminListEl.appendChild(tr);
+                const tdEmail = document.createElement('td');
+                const strong = document.createElement('strong');
+                strong.textContent = userData.email;
+                tdEmail.appendChild(strong);
+                if (isThisAdmin) {
+                    const label = document.createTextNode(' (المسؤول)');
+                    tdEmail.appendChild(label);
+                }
+
+                const tdName = document.createElement('td');
+                tdName.textContent = userData.displayName || '—';
+
+                const tdCount = document.createElement('td');
+                tdCount.textContent = `${Number(userData.transactionCount || 0)} حركة`;
+
+                const tdStatus = document.createElement('td');
+                const statusBadge = document.createElement('span');
+                statusBadge.className = `badge ${userData.banned ? 'banned' : 'active-status'}`;
+                statusBadge.textContent = userData.banned ? 'محظور' : 'نشط';
+                tdStatus.appendChild(statusBadge);
+
+                const tdActions = document.createElement('td');
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'nav-btn';
+                editBtn.style.background = '#dbeafe';
+                editBtn.style.color = 'var(--primary)';
+                editBtn.style.padding = '5px 10px';
+                editBtn.style.fontSize = '0.8rem';
+                editBtn.style.marginLeft = '4px';
+                editBtn.textContent = 'تعديل';
+                editBtn.addEventListener('click', () => openEditModal(userData));
+                tdActions.appendChild(editBtn);
+
+                if (userData.uid !== currentUser.uid) {
+                    const banBtn = document.createElement('button');
+                    banBtn.type = 'button';
+                    banBtn.className = `nav-btn ${userData.banned ? 'btn-income' : ''}`;
+                    banBtn.style.marginLeft = '4px';
+                    banBtn.style.padding = '5px 10px';
+                    banBtn.style.fontSize = '0.8rem';
+                    banBtn.textContent = userData.banned ? 'إلغاء الحظر' : 'حظر';
+                    banBtn.addEventListener('click', () => toggleBanUser(userData));
+                    tdActions.appendChild(banBtn);
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'delete-btn';
+                    delBtn.style.background = 'none';
+                    delBtn.style.border = 'none';
+                    delBtn.style.cursor = 'pointer';
+                    delBtn.style.fontSize = '0.85rem';
+                    delBtn.textContent = 'مسح';
+                    delBtn.addEventListener('click', () => requestDeleteUser(userData));
+                    tdActions.appendChild(delBtn);
+                }
+
+                tr.appendChild(tdEmail);
+                tr.appendChild(tdName);
+                tr.appendChild(tdCount);
+                tr.appendChild(tdStatus);
+                tr.appendChild(tdActions);
+                adminUsersList.appendChild(tr);
             });
         }
 
-        function openEditModal(email) {
-            let users = JSON.parse(localStorage.getItem('app_email_users')) || {};
-            if (!users[email]) return;
-
-            document.getElementById('oldUserEmail').value = email;
-            document.getElementById('editUserEmailInput').value = email;
-            document.getElementById('editUserPasswordInput').value = users[email].password;
-            document.getElementById('editUserModal').classList.add('active');
+        function openEditModal(userData) {
+            editUserUidInput.value = userData.uid;
+            editUserEmailDisplay.value = userData.email;
+            editUserNameInput.value = userData.displayName || '';
+            editUserModal.classList.add('active');
         }
 
-        function closeEditModal() {
-            document.getElementById('editUserModal').classList.remove('active');
-        }
+        closeEditModalBtn.addEventListener('click', () => {
+            editUserModal.classList.remove('active');
+        });
 
-        function saveUserEdit(e) {
+        editUserForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const oldEmail = document.getElementById('oldUserEmail').value;
-            const newEmail = document.getElementById('editUserEmailInput').value.trim().toLowerCase();
-            const newPassword = document.getElementById('editUserPasswordInput').value.trim();
+            const targetUid = editUserUidInput.value;
+            const displayName = editUserNameInput.value.trim().slice(0, DISPLAY_NAME_MAX_LEN);
+            if (!targetUid || !displayName) return;
 
-            let users = JSON.parse(localStorage.getItem('app_email_users')) || {};
-
-            if (!users[oldEmail]) return;
-
-            if (oldEmail !== newEmail && users[newEmail]) {
-                alert('البريد الإلكتروني الجديد مستخدم بالفعل لحساب آخر!');
-                return;
+            const path = `users/${targetUid}`;
+            try {
+                await updateDoc(doc(db, 'users', targetUid), {
+                    displayName,
+                    updatedAt: serverTimestamp()
+                });
+                editUserModal.classList.remove('active');
+                showToast('تم تحديث بيانات الحساب بنجاح.', 'success');
+                await loadAdminUsers();
+            } catch (error) {
+                showToast('تعذر تحديث بيانات الحساب.', 'error');
+                handleFirestoreError(error, OperationType.UPDATE, path);
             }
+        });
 
-            const userData = users[oldEmail];
-            userData.password = newPassword;
+        async function toggleBanUser(userData) {
+            const path = `users/${userData.uid}`;
+            try {
+                await updateDoc(doc(db, 'users', userData.uid), {
+                    banned: !userData.banned,
+                    updatedAt: serverTimestamp()
+                });
+                showToast(userData.banned ? 'تم إلغاء حظر الحساب.' : 'تم حظر الحساب بنجاح.', 'success');
+                await loadAdminUsers();
+            } catch (error) {
+                showToast('تعذر تغيير حالة الحساب.', 'error');
+                handleFirestoreError(error, OperationType.UPDATE, path);
+            }
+        }
 
-            if (oldEmail !== newEmail) {
-                delete users[oldEmail];
-                users[newEmail] = userData;
-                if (currentUserEmail === oldEmail) {
-                    currentUserEmail = newEmail;
-                    localStorage.setItem('current_logged_email', newEmail);
+        function requestDeleteUser(userData) {
+            openConfirm(`هل أنت متأكد من مسح بيانات الحساب (${userData.email}) وجميع حركاته من قاعدة البيانات؟`, async () => {
+                const path = `users/${userData.uid}`;
+                try {
+                    const txSnap = await getDocs(query(collection(db, 'users', userData.uid, 'transactions'), limit(100)));
+                    const batch = writeBatch(db);
+                    txSnap.docs.forEach((d) => batch.delete(d.ref));
+                    batch.delete(doc(db, 'users', userData.uid));
+                    await batch.commit();
+                    showToast('تم مسح الحساب وبياناته بنجاح.', 'success');
+                    await loadAdminUsers();
+                } catch (error) {
+                    showToast('تعذر مسح الحساب.', 'error');
+                    handleFirestoreError(error, OperationType.DELETE, path);
                 }
-            } else {
-                users[oldEmail] = userData;
-            }
-
-            localStorage.setItem('app_email_users', JSON.stringify(users));
-            alert('تم تحديث بيانات الحساب بنجاح!');
-            closeEditModal();
-            renderAdminUsers();
+            });
         }
 
-        function toggleBanEmail(email) {
-            let users = JSON.parse(localStorage.getItem('app_email_users')) || {};
-            if (users[email]) {
-                users[email].banned = !users[email].banned;
-                localStorage.setItem('app_email_users', JSON.stringify(users));
-                renderAdminUsers();
-            }
-        }
-
-        function deleteUserEmail(email) {
-            if (confirm(`هل أنت متأكد تماماً من رغبتك في مسح الإيميل (${email}) وحسابه بالكامل وجميع بياناته؟`)) {
-                let users = JSON.parse(localStorage.getItem('app_email_users')) || {};
-                delete users[email];
-                localStorage.setItem('app_email_users', JSON.stringify(users));
-                renderAdminUsers();
-            }
-        }
+        // ================= نافذة التأكيد =================
+        confirmCancelBtn.addEventListener('click', closeConfirm);
+        confirmOkBtn.addEventListener('click', async () => {
+            const action = pendingConfirmAction;
+            closeConfirm();
+            if (action) await action();
+        });
     </script>
 </body>
 </html>

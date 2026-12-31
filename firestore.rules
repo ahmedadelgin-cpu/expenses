@@ -1,0 +1,222 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net — deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== GLOBAL HELPERS ====================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        (request.auth.token.email is string && request.auth.token.email.lower() == 'ahmed.adelgin@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isActiveUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.banned == false;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 254 &&
+        email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidCategory(category) {
+      return category in [
+        'سكن ومرافق',
+        'طعام ومشتريات',
+        'مواصلات وبنزين',
+        'اتصالات وفواتير',
+        'التزامات وأقساط',
+        'ترفيه وخروج',
+        'صحة وعلاج',
+        'دخل أساسي / راتب',
+        'عمل حر وأرباح',
+        'نثريات وطوارئ'
+      ];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.uid is string &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        isValidEmail(data.email) &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 100 &&
+        data.banned is bool &&
+        data.transactionCount is int &&
+        data.transactionCount >= 0 &&
+        data.transactionCount <= 1000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.type in ['income', 'expense'] &&
+        data.date is string &&
+        data.date.size() == 10 &&
+        data.date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 160 &&
+        isValidCategory(data.category) &&
+        (data.amount is int || data.amount is float) &&
+        data.amount > 0 &&
+        data.amount <= 100000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ==================== /users/{userId} ====================
+    match /users/{userId} {
+      // PII isolation: only owner or verified admin can read a profile
+      allow get: if isValidId(userId) && isVerified() && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().keys().hasAll(['uid', 'email', 'displayName', 'banned', 'transactionCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'email', 'displayName', 'banned', 'transactionCount', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId) &&
+        request.auth.token.email is string &&
+        incoming().email == request.auth.token.email.lower() &&
+        incoming().banned == false &&
+        incoming().transactionCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 1: Admin updates displayName, ban status, or transactionCount
+          (
+            isAdmin() &&
+            (userId != request.auth.uid || incoming().banned == false) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'banned', 'transactionCount', 'updatedAt'])
+          ) ||
+          // Action 2: Active owner atomically increments/decrements transactionCount
+          (
+            isOwner(userId) &&
+            existing().banned == false &&
+            incoming().banned == existing().banned &&
+            incoming().displayName == existing().displayName &&
+            (
+              incoming().transactionCount == existing().transactionCount + 1 ||
+              incoming().transactionCount == existing().transactionCount - 1
+            ) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['transactionCount', 'updatedAt'])
+          ) ||
+          // Action 3: Active owner updates their own displayName
+          (
+            isOwner(userId) &&
+            existing().banned == false &&
+            incoming().banned == existing().banned &&
+            incoming().transactionCount == existing().transactionCount &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+
+      // ==================== /users/{userId}/transactions/{transactionId} ====================
+      match /transactions/{transactionId} {
+        allow get: if isValidId(userId) &&
+          isValidId(transactionId) &&
+          isVerified() &&
+          (isAdmin() || (isOwner(userId) && isActiveUser(userId)));
+
+        allow list: if isVerified() &&
+          (
+            isAdmin() ||
+            (isOwner(userId) && resource.data.ownerId == request.auth.uid && isActiveUser(userId))
+          );
+
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(transactionId) &&
+          isOwner(userId) &&
+          incoming().keys().hasAll(['ownerId', 'type', 'date', 'title', 'category', 'amount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'type', 'date', 'title', 'category', 'amount', 'createdAt', 'updatedAt']) &&
+          isValidTransaction(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isActiveUser(userId) &&
+          getAfter(/databases/$(database)/documents/users/$(userId)).data.transactionCount ==
+            get(/databases/$(database)/documents/users/$(userId)).data.transactionCount + 1;
+
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(transactionId) &&
+          isValidTransaction(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['type', 'date', 'title', 'category', 'amount', 'updatedAt']) &&
+          (
+            isAdmin() ||
+            (isOwner(userId) && existing().ownerId == request.auth.uid && isActiveUser(userId))
+          );
+
+        allow delete: if isValidId(userId) &&
+          isValidId(transactionId) &&
+          isVerified() &&
+          (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              existing().ownerId == request.auth.uid &&
+              isActiveUser(userId) &&
+              getAfter(/databases/$(database)/documents/users/$(userId)).data.transactionCount ==
+                get(/databases/$(database)/documents/users/$(userId)).data.transactionCount - 1
+            )
+          );
+      }
+    }
+
+    // ==================== /admins/{adminId} ====================
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isVerified() && (isOwner(adminId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}
