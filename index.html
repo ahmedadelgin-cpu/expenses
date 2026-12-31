@@ -767,7 +767,17 @@
                     <label for="editUserNameInput">الاسم المعروض</label>
                     <input type="text" id="editUserNameInput" maxlength="100" required>
                 </div>
-                <button type="submit" class="btn" id="saveUserEditBtn" style="margin-bottom: 8px;">تحديث الاسم</button>
+                <div class="form-group" id="ownPasswordGroup" style="display: none;">
+                    <label for="editOwnPasswordInput">كلمة المرور الجديدة (اتركها فارغة إن لم ترغب بتغييرها)</label>
+                    <input type="password" id="editOwnPasswordInput" minlength="6" placeholder="••••••">
+                </div>
+                <div id="otherUserAuthNote" style="display: none; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.83rem; color: var(--gray); line-height: 1.6;">
+                    لتغيير بريد الدخول أو كلمة مرور مستخدم آخر مباشرةً، استخدم لوحة
+                    <a id="firebaseUsersConsoleLink" href="#" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 700;">Firebase Authentication</a>
+                    أو أرسل له رابط تغيير كلمة المرور أدناه.
+                </div>
+                <div id="editUserError" class="error-msg" style="margin-bottom: 8px;"></div>
+                <button type="submit" class="btn" id="saveUserEditBtn" style="margin-bottom: 8px;">حفظ التعديلات</button>
                 <button type="button" class="btn" id="sendUserResetBtn" style="background: #7c3aed; margin-bottom: 8px;">إرسال رابط تغيير كلمة المرور</button>
                 <button type="button" class="btn btn-warning" id="closeEditModalBtn">إلغاء</button>
             </form>
@@ -823,6 +833,7 @@
             createUserWithEmailAndPassword,
             sendPasswordResetEmail,
             sendEmailVerification,
+            updatePassword,
             signOut
         } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
         import {
@@ -930,6 +941,8 @@
                     return 'هذا البريد مسجل بطريقة دخول مختلفة. يرجى الدخول بنفس الطريقة التي استخدمتها سابقاً.';
                 case 'auth/user-disabled':
                     return 'تم تعطيل هذا الحساب من إعدادات Firebase Authentication.';
+                case 'auth/requires-recent-login':
+                    return 'لتغيير كلمة المرور لأمان حسابك، يرجى تسجيل الخروج والدخول مرة أخرى ثم المحاولة فوراً.';
                 case 'auth/network-request-failed':
                     return 'فشل الاتصال بالشبكة. تأكد من اتصالك بالإنترنت وحاول مجدداً.';
                 default:
@@ -1035,6 +1048,11 @@
         const editUserUidInput = document.getElementById('editUserUid');
         const editUserEmailDisplay = document.getElementById('editUserEmailDisplay');
         const editUserNameInput = document.getElementById('editUserNameInput');
+        const ownPasswordGroup = document.getElementById('ownPasswordGroup');
+        const editOwnPasswordInput = document.getElementById('editOwnPasswordInput');
+        const otherUserAuthNote = document.getElementById('otherUserAuthNote');
+        const firebaseUsersConsoleLink = document.getElementById('firebaseUsersConsoleLink');
+        const editUserError = document.getElementById('editUserError');
         const sendUserResetBtn = document.getElementById('sendUserResetBtn');
         const closeEditModalBtn = document.getElementById('closeEditModalBtn');
         const viewUserTxModal = document.getElementById('viewUserTxModal');
@@ -1839,9 +1857,15 @@
 
         // تعديل بيانات حساب
         function openEditModal(userData) {
+            const isSelf = currentUser && userData.uid === currentUser.uid;
             editUserUidInput.value = userData.uid;
             editUserEmailDisplay.value = userData.email;
             editUserNameInput.value = userData.displayName || '';
+            editOwnPasswordInput.value = '';
+            editUserError.textContent = '';
+            ownPasswordGroup.style.display = isSelf ? 'block' : 'none';
+            otherUserAuthNote.style.display = isSelf ? 'none' : 'block';
+            firebaseUsersConsoleLink.href = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/users`;
             editUserModal.classList.add('active');
         }
 
@@ -1851,9 +1875,17 @@
 
         editUserForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            editUserError.textContent = '';
             const targetUid = editUserUidInput.value;
             const displayName = editUserNameInput.value.trim().slice(0, DISPLAY_NAME_MAX_LEN);
+            const isSelf = currentUser && targetUid === currentUser.uid;
+            const newPassword = isSelf ? editOwnPasswordInput.value : '';
             if (!targetUid || !displayName) return;
+
+            if (newPassword && newPassword.length < 6) {
+                editUserError.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.';
+                return;
+            }
 
             const path = `users/${targetUid}`;
             try {
@@ -1861,10 +1893,19 @@
                     displayName,
                     updatedAt: serverTimestamp()
                 });
+                if (isSelf && newPassword) {
+                    await updatePassword(auth.currentUser, newPassword);
+                    showToast('تم تحديث الاسم وكلمة المرور بنجاح.', 'success');
+                } else {
+                    showToast('تم تحديث الاسم بنجاح.', 'success');
+                }
                 editUserModal.classList.remove('active');
-                showToast('تم تحديث بيانات الحساب بنجاح.', 'success');
                 await loadAdminUsers();
             } catch (error) {
+                if (error?.code && String(error.code).startsWith('auth/')) {
+                    editUserError.textContent = mapAuthError(error);
+                    return;
+                }
                 showToast('تعذر تحديث بيانات الحساب.', 'error');
                 handleFirestoreError(error, OperationType.UPDATE, path);
             }
