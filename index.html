@@ -527,12 +527,14 @@
                     <button type="submit" class="btn" id="authSubmitBtn" style="margin-top: 10px;">دخول</button>
                 </form>
 
-                <div class="auth-divider">أو</div>
+                <div id="adminGoogleAuthSection" style="display: none;">
+                    <div class="auth-divider">أو</div>
 
-                <button type="button" class="google-btn" id="googleSignInBtn">
-                    <i class="fa-brands fa-google" style="color: #ea4335;"></i>
-                    <span>المتابعة بحساب Google</span>
-                </button>
+                    <button type="button" class="google-btn" id="googleSignInBtn">
+                        <i class="fa-brands fa-google" style="color: #ea4335;"></i>
+                        <span>المتابعة بحساب Google</span>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -940,6 +942,7 @@
         const authSubmitBtn = document.getElementById('authSubmitBtn');
         const authError = document.getElementById('authError');
         const authSuccess = document.getElementById('authSuccess');
+        const adminGoogleAuthSection = document.getElementById('adminGoogleAuthSection');
         const googleSignInBtn = document.getElementById('googleSignInBtn');
         const forgotForm = document.getElementById('forgotForm');
         const resetEmailInput = document.getElementById('resetEmailInput');
@@ -1057,7 +1060,17 @@
                 authSubmitBtn.textContent = 'دخول';
                 authSubmitBtn.classList.remove('btn-income');
             }
+            updateAdminGoogleVisibility();
         }
+
+        function updateAdminGoogleVisibility() {
+            const enteredEmail = authEmailInput.value.trim().toLowerCase();
+            const showForAdmin = !isRegisterMode && enteredEmail === ADMIN_EMAIL;
+            adminGoogleAuthSection.style.display = showForAdmin ? 'block' : 'none';
+        }
+
+        authEmailInput.addEventListener('input', updateAdminGoogleVisibility);
+        authEmailInput.addEventListener('change', updateAdminGoogleVisibility);
 
         tabLogin.addEventListener('click', () => setAuthMode('login'));
         tabRegister.addEventListener('click', () => setAuthMode('register'));
