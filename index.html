@@ -576,7 +576,7 @@
                 <div class="nav-links">
                     <button type="button" class="nav-btn active" id="navEntry"><i class="fa-solid fa-plus-circle"></i> إدخال حركة</button>
                     <button type="button" class="nav-btn" id="navData"><i class="fa-solid fa-table-list"></i> صفحة البيانات</button>
-                    <button type="button" class="nav-btn" id="navAdmin" style="background: #ede9fe; color: #7c3aed; display: none;"><i class="fa-solid fa-user-shield"></i> لوحة التحكم (المبرمج)</button>
+                    <button type="button" class="nav-btn" id="navAdmin" style="background: #ede9fe; color: #7c3aed; display: none;"><i class="fa-solid fa-database"></i> قاعدة البيانات (المسؤول)</button>
                 </div>
                 <button type="button" class="logout-btn" id="logoutBtn" title="تسجيل خروج"><i class="fa-solid fa-right-from-bracket"></i> خروج</button>
             </header>
@@ -674,27 +674,54 @@
             <!-- ================= القسم الثالث: لوحة تحكم المسؤول (قاعدة البيانات) ================= -->
             <div id="adminSection" class="page transactions-container">
                 <div class="transactions-header">
-                    <h2>لوحة تحكم المسؤول (قاعدة بيانات الحسابات)</h2>
-                    <button type="button" class="btn btn-income btn-small" id="openAddUserBtn">
-                        <i class="fa-solid fa-user-plus"></i> إضافة حساب جديد
-                    </button>
+                    <h2>قاعدة بيانات الصفحة (حساب المسؤول فقط)</h2>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <a id="openFirebaseConsoleLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-small" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                            <i class="fa-solid fa-up-right-from-square"></i> فتح قاعدة البيانات في Firebase
+                        </a>
+                        <button type="button" class="btn btn-income btn-small" id="openAddUserBtn">
+                            <i class="fa-solid fa-user-plus"></i> إضافة حساب جديد
+                        </button>
+                    </div>
                 </div>
-                <p style="color: var(--gray); margin-bottom: 15px; font-size: 0.9rem;">
-                    تظهر هذه اللوحة حصرياً لحساب المسؤول (ahmed.adelgin@gmail.com). يمكنك إضافة حسابات جديدة، تعديل الأسماء، حظر/تفعيل الحسابات، عرض بيانات أي حساب، أو حذفها بالكامل.
-                </p>
-                <div style="overflow-x: auto;">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>البريد الإلكتروني</th>
-                                <th>الاسم</th>
-                                <th>عدد العمليات</th>
-                                <th>حالة الحساب</th>
-                                <th>إجراءات الإدارة</th>
-                            </tr>
-                        </thead>
-                        <tbody id="adminUsersList"></tbody>
-                    </table>
+
+                <!-- يظهر فقط إذا لم يكن البريد الأساسي موثقاً بعد -->
+                <div id="adminUnverifiedBox" style="display: none; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 10px; padding: 20px; text-align: center; margin-bottom: 16px;">
+                    <h3 style="color: #92400e; margin-bottom: 10px;">تأكيد الهوية مطلوب لفتح قاعدة البيانات</h3>
+                    <p style="color: #78350f; font-size: 0.92rem; line-height: 1.7; margin-bottom: 16px;">
+                        لحماية بيانات جميع المستخدمين، يجب تأكيد بريدك الإلكتروني (ahmed.adelgin@gmail.com) مرة واحدة قبل عرض أو تعديل الحسابات.
+                    </p>
+                    <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-small" id="adminVerifyGoogleBtn" style="background: #2563eb;">
+                            <i class="fa-brands fa-google"></i> تأكيد الدخول بحساب Google
+                        </button>
+                        <button type="button" class="btn btn-small btn-warning" id="adminSendVerifyEmailBtn" style="margin-top: 0;">
+                            <i class="fa-solid fa-envelope"></i> إرسال رابط التفعيل
+                        </button>
+                        <button type="button" class="btn btn-small btn-income" id="adminRefreshVerifyBtn">
+                            <i class="fa-solid fa-rotate"></i> تم التفعيل — فتح القاعدة
+                        </button>
+                    </div>
+                </div>
+
+                <div id="adminVerifiedContent">
+                    <p style="color: var(--gray); margin-bottom: 15px; font-size: 0.9rem;">
+                        تظهر هذه اللوحة حصرياً لحساب المسؤول (ahmed.adelgin@gmail.com). يمكنك إضافة حسابات جديدة، تعديل الأسماء، حظر/تفعيل الحسابات، عرض بيانات أي حساب، أو حذفها بالكامل.
+                    </p>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>البريد الإلكتروني</th>
+                                    <th>الاسم</th>
+                                    <th>عدد العمليات</th>
+                                    <th>حالة الحساب</th>
+                                    <th>إجراءات الإدارة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminUsersList"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
@@ -961,6 +988,12 @@
         const entrySection = document.getElementById('entrySection');
         const dataSection = document.getElementById('dataSection');
         const adminSection = document.getElementById('adminSection');
+        const openFirebaseConsoleLink = document.getElementById('openFirebaseConsoleLink');
+        const adminUnverifiedBox = document.getElementById('adminUnverifiedBox');
+        const adminVerifiedContent = document.getElementById('adminVerifiedContent');
+        const adminVerifyGoogleBtn = document.getElementById('adminVerifyGoogleBtn');
+        const adminSendVerifyEmailBtn = document.getElementById('adminSendVerifyEmailBtn');
+        const adminRefreshVerifyBtn = document.getElementById('adminRefreshVerifyBtn');
         const transactionForm = document.getElementById('transactionForm');
         const editTxIdInput = document.getElementById('editTxId');
         const typeInput = document.getElementById('type');
@@ -1250,11 +1283,19 @@
                 currentProfile = profile;
                 isUserAdmin = await checkIsAdmin(user);
 
-                const isUnverifiedAdminEmail = (user.email || '').trim().toLowerCase() === ADMIN_EMAIL && !user.emailVerified;
+                const isMainAdminEmail = (user.email || '').trim().toLowerCase() === ADMIN_EMAIL;
+                const isUnverifiedAdminEmail = isMainAdminEmail && !user.emailVerified;
                 verifyBanner.classList.toggle('show', isUnverifiedAdminEmail);
 
+                if (isMainAdminEmail || isUserAdmin) {
+                    openFirebaseConsoleLink.href = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data`;
+                    openFirebaseConsoleLink.style.display = 'inline-flex';
+                } else {
+                    openFirebaseConsoleLink.style.display = 'none';
+                }
+
                 welcomeEmail.textContent = `البريد: ${profile.email}`;
-                navAdmin.style.display = isUserAdmin ? 'inline-block' : 'none';
+                navAdmin.style.display = (isMainAdminEmail || isUserAdmin) ? 'inline-block' : 'none';
                 authError.textContent = '';
 
                 showPage(appPage);
@@ -1268,6 +1309,42 @@
             }
         });
 
+        adminVerifyGoogleBtn.addEventListener('click', async () => {
+            try {
+                await signInWithPopup(auth, googleProvider);
+            } catch (error) {
+                showToast(mapAuthError(error), 'error');
+            }
+        });
+
+        adminSendVerifyEmailBtn.addEventListener('click', async () => {
+            if (!currentUser) return;
+            try {
+                await sendEmailVerification(currentUser);
+                showToast('تم إرسال رابط التفعيل إلى بريدك الإلكتروني.', 'success');
+            } catch {
+                showToast('تعذر إرسال رابط التفعيل الآن، يرجى المحاولة لاحقاً.', 'error');
+            }
+        });
+
+        adminRefreshVerifyBtn.addEventListener('click', async () => {
+            if (!currentUser) return;
+            try {
+                await currentUser.reload();
+                await currentUser.getIdToken(true);
+                isUserAdmin = await checkIsAdmin(auth.currentUser);
+                if (isUserAdmin) {
+                    verifyBanner.classList.remove('show');
+                    showToast('تم تأكيد الحساب وفتح قاعدة البيانات بنجاح.', 'success');
+                    switchTab('admin');
+                } else {
+                    showToast('لم يتم تأكيد البريد بعد. اضغط على الرابط في رسالة البريد ثم حاول مجدداً.', 'error');
+                }
+            } catch {
+                showToast('تعذر التحقق من حالة الحساب الآن.', 'error');
+            }
+        });
+
         // ================= التنقل بين الأقسام =================
         function switchTab(tabName) {
             entrySection.classList.remove('active');
@@ -1278,6 +1355,8 @@
             navAdmin.classList.remove('active');
             summaryCards.style.display = 'grid';
 
+            const isMainAdminEmail = currentUser && (currentUser.email || '').trim().toLowerCase() === ADMIN_EMAIL;
+
             if (tabName === 'entry') {
                 entrySection.classList.add('active');
                 navEntry.classList.add('active');
@@ -1285,11 +1364,20 @@
                 dataSection.classList.add('active');
                 navData.classList.add('active');
                 renderTransactions();
-            } else if (tabName === 'admin' && isUserAdmin) {
+            } else if (tabName === 'admin' && (isUserAdmin || isMainAdminEmail)) {
                 adminSection.classList.add('active');
                 navAdmin.classList.add('active');
                 summaryCards.style.display = 'none';
-                loadAdminUsers();
+                if (isUserAdmin) {
+                    adminUnverifiedBox.style.display = 'none';
+                    adminVerifiedContent.style.display = 'block';
+                    openAddUserBtn.style.display = 'inline-block';
+                    loadAdminUsers();
+                } else {
+                    adminUnverifiedBox.style.display = 'block';
+                    adminVerifiedContent.style.display = 'none';
+                    openAddUserBtn.style.display = 'none';
+                }
             }
         }
 
