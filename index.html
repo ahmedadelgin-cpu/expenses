@@ -885,6 +885,7 @@
         const firebaseConfig = await fetch('/firebase-applet-config.json').then((r) => r.json());
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
+        auth.languageCode = 'ar';
         const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
         const googleProvider = new GoogleAuthProvider();
 
@@ -1162,7 +1163,7 @@
             sendResetBtn.disabled = true;
             try {
                 await sendPasswordResetEmail(auth, email);
-                resetSuccess.textContent = 'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.';
+                resetSuccess.textContent = `تم إرسال رسالة استرجاع كلمة المرور إلى (${email}) بنجاح. افتح صندوق الوارد (أو الرسائل غير المرغوب فيها Spam) واضغط على الرابط لإدخال كلمة مرور جديدة.`;
             } catch (error) {
                 resetError.textContent = mapAuthError(error);
             } finally {
