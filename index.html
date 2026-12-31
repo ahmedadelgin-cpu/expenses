@@ -834,6 +834,7 @@
             sendPasswordResetEmail,
             sendEmailVerification,
             updatePassword,
+            verifyBeforeUpdateEmail,
             signOut
         } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
         import {
@@ -1209,7 +1210,20 @@
                     return { uid: user.uid, email, displayName, banned: false, transactionCount: 0 };
                 }
 
-                return { id: snap.id, ...snap.data() };
+                const data = { id: snap.id, ...snap.data() };
+                const authEmail = (user.email || '').trim().toLowerCase();
+                if (user.emailVerified && authEmail && data.email !== authEmail && !data.banned) {
+                    try {
+                        await updateDoc(userRef, {
+                            email: authEmail,
+                            updatedAt: serverTimestamp()
+                        });
+                        data.email = authEmail;
+                    } catch {
+                        // استمر باستخدام البريد الحالي إذا لم تتوفر الصلاحية مؤقتاً
+                    }
+                }
+                return data;
             })();
 
             profileInitPromises.set(user.uid, initTask);
@@ -1861,6 +1875,7 @@
             const isSelf = currentUser && userData.uid === currentUser.uid;
             editUserUidInput.value = userData.uid;
             editUserEmailDisplay.value = userData.email;
+            editUserEmailDisplay.disabled = !isSelf;
             editUserNameInput.value = userData.displayName || '';
             editOwnPasswordInput.value = '';
             editUserError.textContent = '';
@@ -1880,6 +1895,8 @@
             const targetUid = editUserUidInput.value;
             const displayName = editUserNameInput.value.trim().slice(0, DISPLAY_NAME_MAX_LEN);
             const isSelf = currentUser && targetUid === currentUser.uid;
+            const newEmail = isSelf ? editUserEmailDisplay.value.trim().toLowerCase() : '';
+            const currentEmail = (currentUser?.email || '').trim().toLowerCase();
             const newPassword = isSelf ? editOwnPasswordInput.value : '';
             if (!targetUid || !displayName) return;
 
@@ -1894,13 +1911,17 @@
                     displayName,
                     updatedAt: serverTimestamp()
                 });
+                const msgs = ['تم تحديث الاسم'];
                 if (isSelf && newPassword) {
                     await updatePassword(auth.currentUser, newPassword);
-                    showToast('تم تحديث الاسم وكلمة المرور بنجاح.', 'success');
-                } else {
-                    showToast('تم تحديث الاسم بنجاح.', 'success');
+                    msgs.push('وكلمة المرور');
+                }
+                if (isSelf && newEmail && newEmail !== currentEmail) {
+                    await verifyBeforeUpdateEmail(auth.currentUser, newEmail);
+                    msgs.push(`وإرسال رابط تأكيد البريد الجديد (${newEmail})`);
                 }
                 editUserModal.classList.remove('active');
+                showToast(`${msgs.join(' ')} بنجاح.`, 'success');
                 await loadAdminUsers();
             } catch (error) {
                 if (error?.code && String(error.code).startsWith('auth/')) {
