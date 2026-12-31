@@ -32,6 +32,7 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    // Strict email_verified guard prevents admin email spoofing
     function isAdmin() {
       return isVerified() && (
         (request.auth.token.email is string && request.auth.token.email.lower() == 'ahmed.adelgin@gmail.com') ||
@@ -103,11 +104,12 @@ service cloud.firestore {
 
     // ==================== /users/{userId} ====================
     match /users/{userId} {
-      // PII isolation: only owner or verified admin can read a profile
-      allow get: if isValidId(userId) && isVerified() && (isOwner(userId) || isAdmin());
+      // PII isolation: only the authenticated UID owner or verified admin can read a profile
+      allow get: if isValidId(userId) && isSignedIn() && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
 
-      allow create: if isVerified() &&
+      // Users (including newly registered Email/Password accounts) can create only their own profile
+      allow create: if isSignedIn() &&
         isValidId(userId) &&
         isOwner(userId) &&
         incoming().keys().hasAll(['uid', 'email', 'displayName', 'banned', 'transactionCount', 'createdAt', 'updatedAt']) &&
@@ -120,7 +122,7 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
 
-      allow update: if isVerified() &&
+      allow update: if isSignedIn() &&
         isValidId(userId) &&
         isValidUserProfile(incoming(), userId) &&
         incoming().uid == existing().uid &&
@@ -128,7 +130,7 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         (
-          // Action 1: Admin updates displayName, ban status, or transactionCount
+          // Action 1: Verified admin updates displayName, ban status, or transactionCount
           (
             isAdmin() &&
             (userId != request.auth.uid || incoming().banned == false) &&
@@ -162,16 +164,16 @@ service cloud.firestore {
       match /transactions/{transactionId} {
         allow get: if isValidId(userId) &&
           isValidId(transactionId) &&
-          isVerified() &&
+          isSignedIn() &&
           (isAdmin() || (isOwner(userId) && isActiveUser(userId)));
 
-        allow list: if isVerified() &&
+        allow list: if isSignedIn() &&
           (
             isAdmin() ||
             (isOwner(userId) && resource.data.ownerId == request.auth.uid && isActiveUser(userId))
           );
 
-        allow create: if isVerified() &&
+        allow create: if isSignedIn() &&
           isValidId(userId) &&
           isValidId(transactionId) &&
           isOwner(userId) &&
@@ -184,7 +186,7 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/users/$(userId)).data.transactionCount ==
             get(/databases/$(database)/documents/users/$(userId)).data.transactionCount + 1;
 
-        allow update: if isVerified() &&
+        allow update: if isSignedIn() &&
           isValidId(userId) &&
           isValidId(transactionId) &&
           isValidTransaction(incoming(), userId) &&
@@ -199,7 +201,7 @@ service cloud.firestore {
 
         allow delete: if isValidId(userId) &&
           isValidId(transactionId) &&
-          isVerified() &&
+          isSignedIn() &&
           (
             isAdmin() ||
             (

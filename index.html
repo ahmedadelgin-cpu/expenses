@@ -41,46 +41,119 @@
             display: block;
         }
 
-        /* كارد تسجيل الدخول */
+        /* كارد تسجيل الدخول واستعادة المرور */
         .auth-card {
             background: #fff;
             max-width: 420px;
-            margin: 50px auto;
+            margin: 40px auto;
             padding: 30px;
             border-radius: 16px;
             box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
-            text-align: center;
         }
         .auth-card h2 {
             text-align: center;
             color: var(--primary);
-            margin-bottom: 12px;
+            margin-bottom: 20px;
             font-size: 1.5rem;
         }
-        .auth-subtitle {
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border);
+        }
+        .auth-tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            cursor: pointer;
+            font-weight: 600;
             color: var(--gray);
-            font-size: 0.92rem;
-            margin-bottom: 22px;
-            line-height: 1.6;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+        }
+        .auth-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+        .forgot-link {
+            text-align: left;
+            margin-top: 8px;
+            margin-bottom: 12px;
+        }
+        .forgot-link button {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0;
+        }
+        .forgot-link button:hover {
+            text-decoration: underline;
+        }
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 18px 0;
+            color: var(--gray);
+            font-size: 0.85rem;
+        }
+        .auth-divider::before,
+        .auth-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
         }
         .google-btn {
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 10px;
-            background: var(--primary);
-            color: #fff;
-            border: none;
-            padding: 12px 20px;
+            background: #fff;
+            color: var(--dark);
+            border: 1px solid var(--border);
+            padding: 10px 16px;
             border-radius: 8px;
-            font-size: 1rem;
+            font-size: 0.95rem;
             font-weight: 700;
             cursor: pointer;
             width: 100%;
             transition: background 0.2s;
         }
-        .google-btn:hover { background: #1d4ed8; }
+        .google-btn:hover { background: var(--light); }
         .google-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+        /* تنبيه توثيق البريد */
+        .notice-banner {
+            display: none;
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            color: #92400e;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            font-size: 0.9rem;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .notice-banner.show {
+            display: flex;
+        }
+        .notice-banner button {
+            background: #d97706;
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
 
         /* شريط التنقل العلوي */
         header {
@@ -234,6 +307,11 @@
         .btn-danger:hover { background: #b91c1c; }
         .btn-warning { background: var(--warning); margin-top: 8px; }
         .btn-warning:hover { background: #b45309; }
+        .btn-small {
+            width: auto;
+            padding: 8px 14px;
+            font-size: 0.88rem;
+        }
 
         /* الجداول وسجلات البيانات */
         .transactions-container {
@@ -310,12 +388,14 @@
             font-size: 0.85rem;
             text-align: center;
             margin-top: 10px;
+            line-height: 1.5;
         }
         .success-msg {
             color: var(--success);
             font-size: 0.85rem;
             text-align: center;
             margin-top: 10px;
+            line-height: 1.5;
         }
 
         /* إشعار عائم */
@@ -340,7 +420,7 @@
         .toast.success { background: var(--success); }
         .toast.error { background: var(--danger); }
 
-        /* نافذة منبثقة (Modal) */
+        /* نوافذ منبثقة (Modal) */
         .modal {
             display: none;
             position: fixed;
@@ -349,6 +429,7 @@
             justify-content: center;
             align-items: center;
             z-index: 1000;
+            padding: 16px;
         }
         .modal.active {
             display: flex;
@@ -357,9 +438,14 @@
             background: #fff;
             padding: 25px;
             border-radius: 12px;
-            width: 90%;
-            max-width: 400px;
+            width: 100%;
+            max-width: 420px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-content.wide {
+            max-width: 720px;
         }
         .modal-actions {
             display: flex;
@@ -373,7 +459,28 @@
             color: var(--gray);
             font-size: 0.95rem;
             margin-top: 12px;
+            text-align: center;
         }
+        .admin-row-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .mini-btn {
+            border: none;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            background: #e2e8f0;
+            color: var(--dark);
+        }
+        .mini-btn.primary { background: #dbeafe; color: var(--primary); }
+        .mini-btn.success { background: #dcfce7; color: var(--success); }
+        .mini-btn.danger { background: #fee2e2; color: var(--danger); }
+        .mini-btn.purple { background: #ede9fe; color: #7c3aed; }
     </style>
 </head>
 <body>
@@ -388,23 +495,75 @@
             </div>
         </div>
 
-        <!-- ================= صفحة تسجيل الدخول بحساب Google ================= -->
+        <!-- ================= صفحة تسجيل الدخول / إنشاء حساب ================= -->
         <div id="authPage" class="page">
             <div class="auth-card">
                 <h2>إدارة الحسابات الشخصية</h2>
-                <p class="auth-subtitle">
-                    سجّل دخولك باستخدام حساب Google لحفظ ومزامنة جميع معاملاتك بشكل آمن في قاعدة بيانات Firebase Firestore.
-                </p>
+                <div class="auth-tabs">
+                    <div class="auth-tab active" id="tabLogin">تسجيل الدخول</div>
+                    <div class="auth-tab" id="tabRegister">حساب جديد</div>
+                </div>
+
+                <form id="authForm">
+                    <div class="form-group" id="registerNameGroup" style="display: none;">
+                        <label for="authDisplayName">الاسم</label>
+                        <input type="text" id="authDisplayName" maxlength="100" placeholder="اسمك الكامل">
+                    </div>
+                    <div class="form-group">
+                        <label for="authEmail">البريد الإلكتروني (Email)</label>
+                        <input type="email" id="authEmail" required placeholder="example@domain.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="authPassword">كلمة المرور</label>
+                        <input type="password" id="authPassword" required placeholder="••••••••">
+                    </div>
+
+                    <div class="forgot-link" id="forgotPasswordContainer">
+                        <button type="button" id="openForgotBtn">نسيت كلمة المرور؟</button>
+                    </div>
+
+                    <div id="authError" class="error-msg"></div>
+                    <div id="authSuccess" class="success-msg"></div>
+                    <button type="submit" class="btn" id="authSubmitBtn" style="margin-top: 10px;">دخول</button>
+                </form>
+
+                <div class="auth-divider">أو</div>
+
                 <button type="button" class="google-btn" id="googleSignInBtn">
-                    <i class="fa-brands fa-google"></i>
-                    <span>تسجيل الدخول باستخدام Google</span>
+                    <i class="fa-brands fa-google" style="color: #ea4335;"></i>
+                    <span>المتابعة بحساب Google</span>
                 </button>
-                <div id="authError" class="error-msg"></div>
+            </div>
+        </div>
+
+        <!-- ================= صفحة استعادة كلمة المرور ================= -->
+        <div id="forgotPasswordPage" class="page">
+            <div class="auth-card">
+                <h2>استعادة كلمة المرور</h2>
+                <p style="color: var(--gray); font-size: 0.9rem; margin-bottom: 15px; text-align: center;">
+                    أدخل بريدك الإلكتروني لإرسال رابط إعادة تعيين كلمة المرور عبر Firebase:
+                </p>
+                <form id="forgotForm">
+                    <div class="form-group">
+                        <label for="resetEmailInput">البريد الإلكتروني</label>
+                        <input type="email" id="resetEmailInput" required placeholder="example@domain.com">
+                    </div>
+                    <div id="resetError" class="error-msg"></div>
+                    <div id="resetSuccess" class="success-msg"></div>
+                    <button type="submit" class="btn" id="sendResetBtn" style="margin-top: 10px;">إرسال رابط التعيين</button>
+                    <button type="button" class="btn btn-warning" id="backToLoginBtn">العودة لتسجيل الدخول</button>
+                </form>
             </div>
         </div>
 
         <!-- ================= التطبيق الرئيسي بعد الدخول ================= -->
         <div id="appPage" class="page">
+
+            <!-- تنبيه تفعيل بريد المسؤول إن لم يكن مفعلاً -->
+            <div id="verifyBanner" class="notice-banner">
+                <span>لتفعيل لوحة تحكم المسؤول بأمان، يرجى تأكيد بريدك الإلكتروني من الرابط المرسل إليك (أو تسجيل الدخول بزر Google).</span>
+                <button type="button" id="resendVerifyBtn">إرسال رابط التفعيل</button>
+            </div>
 
             <!-- شريط التنقل العلوي -->
             <header>
@@ -510,13 +669,16 @@
                 </div>
             </div>
 
-            <!-- ================= القسم الثالث: لوحة تحكم المسؤول ================= -->
+            <!-- ================= القسم الثالث: لوحة تحكم المسؤول (قاعدة البيانات) ================= -->
             <div id="adminSection" class="page transactions-container">
                 <div class="transactions-header">
-                    <h2>لوحة تحكم المسؤول (إدارة حسابات المستخدمين)</h2>
+                    <h2>لوحة تحكم المسؤول (قاعدة بيانات الحسابات)</h2>
+                    <button type="button" class="btn btn-income btn-small" id="openAddUserBtn">
+                        <i class="fa-solid fa-user-plus"></i> إضافة حساب جديد
+                    </button>
                 </div>
                 <p style="color: var(--gray); margin-bottom: 15px; font-size: 0.9rem;">
-                    يمكنك من هنا تعديل الاسم المعروض للحسابات، حظر أو تفعيل أي حساب، أو مسح بيانات الحساب من قاعدة البيانات.
+                    تظهر هذه اللوحة حصرياً لحساب المسؤول (ahmed.adelgin@gmail.com). يمكنك إضافة حسابات جديدة، تعديل الأسماء، حظر/تفعيل الحسابات، عرض بيانات أي حساب، أو حذفها بالكامل.
                 </p>
                 <div style="overflow-x: auto;">
                     <table>
@@ -538,7 +700,31 @@
 
     </div>
 
-    <!-- نافذة تعديل بيانات الحساب للأدمن (Modal) -->
+    <!-- نافذة إضافة حساب جديد للأدمن -->
+    <div id="addUserModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 15px; color: var(--success);">إضافة حساب جديد</h3>
+            <form id="addUserForm">
+                <div class="form-group">
+                    <label for="addUserNameInput">الاسم</label>
+                    <input type="text" id="addUserNameInput" maxlength="100" required placeholder="اسم المستخدم">
+                </div>
+                <div class="form-group">
+                    <label for="addUserEmailInput">البريد الإلكتروني</label>
+                    <input type="email" id="addUserEmailInput" required placeholder="user@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="addUserPasswordInput">كلمة المرور (6 أحرف على الأقل)</label>
+                    <input type="password" id="addUserPasswordInput" minlength="6" required placeholder="••••••••">
+                </div>
+                <div id="addUserError" class="error-msg"></div>
+                <button type="submit" class="btn btn-income" id="addUserSubmitBtn" style="margin-top: 10px;">إنشاء وحفظ الحساب</button>
+                <button type="button" class="btn btn-warning" id="closeAddUserModalBtn">إلغاء</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة تعديل بيانات الحساب للأدمن -->
     <div id="editUserModal" class="modal">
         <div class="modal-content">
             <h3 style="margin-bottom: 15px; color: var(--primary);">تعديل بيانات الحساب</h3>
@@ -552,13 +738,38 @@
                     <label for="editUserNameInput">الاسم المعروض</label>
                     <input type="text" id="editUserNameInput" maxlength="100" required>
                 </div>
-                <button type="submit" class="btn" id="saveUserEditBtn" style="margin-bottom: 8px;">تحديث الحساب</button>
+                <button type="submit" class="btn" id="saveUserEditBtn" style="margin-bottom: 8px;">تحديث الاسم</button>
+                <button type="button" class="btn" id="sendUserResetBtn" style="background: #7c3aed; margin-bottom: 8px;">إرسال رابط تغيير كلمة المرور</button>
                 <button type="button" class="btn btn-warning" id="closeEditModalBtn">إلغاء</button>
             </form>
         </div>
     </div>
 
-    <!-- نافذة تأكيد الحذف (Modal) -->
+    <!-- نافذة عرض عمليات مستخدم محدد للأدمن -->
+    <div id="viewUserTxModal" class="modal">
+        <div class="modal-content wide">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; gap: 10px;">
+                <h3 id="viewUserTxTitle" style="color: var(--primary);">عمليات الحساب</h3>
+                <button type="button" class="mini-btn danger" id="closeViewTxModalBtn">إغلاق</button>
+            </div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>التاريخ</th>
+                            <th>البيان</th>
+                            <th>الفئة</th>
+                            <th>المبلغ</th>
+                            <th>حذف</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminUserTxBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تأكيد الحذف -->
     <div id="confirmModal" class="modal">
         <div class="modal-content">
             <h3 style="margin-bottom: 12px; color: var(--danger);">تأكيد الإجراء</h3>
@@ -573,12 +784,16 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script type="module">
-        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+        import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
         import {
             getAuth,
             GoogleAuthProvider,
             onAuthStateChanged,
             signInWithPopup,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            sendPasswordResetEmail,
+            sendEmailVerification,
             signOut
         } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
         import {
@@ -654,9 +869,33 @@
             console.error('Firestore Error: ', JSON.stringify(errInfo));
             if (errMsg.includes('Quota exceeded')) {
                 const dbUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
-                showToast(`تم تجاوز الحصة اليومية المجانية لقاعدة البيانات. تتجدد غداً. رابط الإدارة: ${dbUrl}`, 'error');
+                showToast(`تم تجاوز الحصة اليومية المجانية لقاعدة البيانات. رابط الإدارة: ${dbUrl}`, 'error');
             }
             throw new Error(JSON.stringify(errInfo));
+        }
+
+        function mapAuthError(error) {
+            const code = error?.code || '';
+            switch (code) {
+                case 'auth/operation-not-allowed':
+                    return 'يرجى تفعيل تسجيل الدخول بالبريد وكلمة المرور (Email/Password) من لوحة تحكم Firebase Console ← Authentication ← Sign-in method، أو استخدم زر Google.';
+                case 'auth/email-already-in-use':
+                    return 'هذا البريد الإلكتروني مسجل مسبقاً، قم بتسجيل الدخول.';
+                case 'auth/invalid-credential':
+                case 'auth/wrong-password':
+                case 'auth/user-not-found':
+                    return 'البريد الإلكتروني أو كلمة المرور غير صحيحة!';
+                case 'auth/weak-password':
+                    return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.';
+                case 'auth/invalid-email':
+                    return 'صيغة البريد الإلكتروني غير صحيحة.';
+                case 'auth/too-many-requests':
+                    return 'محاولات كثيرة جداً، يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.';
+                case 'auth/popup-closed-by-user':
+                    return 'تم إغلاق نافذة تسجيل الدخول قبل الإكمال.';
+                default:
+                    return 'تعذر إتمام العملية. يرجى التحقق من البيانات والمحاولة مرة أخرى.';
+            }
         }
 
         async function testConnection() {
@@ -675,6 +914,9 @@
         let currentUser = null;
         let currentProfile = null;
         let isUserAdmin = false;
+        let isRegisterMode = false;
+        let pendingDisplayName = '';
+        let isAuthActionRunning = false;
         let cachedTransactions = [];
         let cachedAdminUsers = [];
         let currentFilter = 'all';
@@ -684,9 +926,29 @@
         // ================= عناصر DOM =================
         const loadingPage = document.getElementById('loadingPage');
         const authPage = document.getElementById('authPage');
+        const forgotPasswordPage = document.getElementById('forgotPasswordPage');
         const appPage = document.getElementById('appPage');
+        const tabLogin = document.getElementById('tabLogin');
+        const tabRegister = document.getElementById('tabRegister');
+        const registerNameGroup = document.getElementById('registerNameGroup');
+        const authDisplayNameInput = document.getElementById('authDisplayName');
+        const authForm = document.getElementById('authForm');
+        const authEmailInput = document.getElementById('authEmail');
+        const authPasswordInput = document.getElementById('authPassword');
+        const forgotPasswordContainer = document.getElementById('forgotPasswordContainer');
+        const openForgotBtn = document.getElementById('openForgotBtn');
+        const authSubmitBtn = document.getElementById('authSubmitBtn');
         const authError = document.getElementById('authError');
+        const authSuccess = document.getElementById('authSuccess');
         const googleSignInBtn = document.getElementById('googleSignInBtn');
+        const forgotForm = document.getElementById('forgotForm');
+        const resetEmailInput = document.getElementById('resetEmailInput');
+        const resetError = document.getElementById('resetError');
+        const resetSuccess = document.getElementById('resetSuccess');
+        const sendResetBtn = document.getElementById('sendResetBtn');
+        const backToLoginBtn = document.getElementById('backToLoginBtn');
+        const verifyBanner = document.getElementById('verifyBanner');
+        const resendVerifyBtn = document.getElementById('resendVerifyBtn');
         const welcomeEmail = document.getElementById('welcomeEmail');
         const navEntry = document.getElementById('navEntry');
         const navData = document.getElementById('navData');
@@ -711,12 +973,26 @@
         const totalIncomeEl = document.getElementById('totalIncome');
         const totalExpenseEl = document.getElementById('totalExpense');
         const netBalanceEl = document.getElementById('netBalance');
+        const openAddUserBtn = document.getElementById('openAddUserBtn');
+        const addUserModal = document.getElementById('addUserModal');
+        const addUserForm = document.getElementById('addUserForm');
+        const addUserNameInput = document.getElementById('addUserNameInput');
+        const addUserEmailInput = document.getElementById('addUserEmailInput');
+        const addUserPasswordInput = document.getElementById('addUserPasswordInput');
+        const addUserError = document.getElementById('addUserError');
+        const addUserSubmitBtn = document.getElementById('addUserSubmitBtn');
+        const closeAddUserModalBtn = document.getElementById('closeAddUserModalBtn');
         const editUserModal = document.getElementById('editUserModal');
         const editUserForm = document.getElementById('editUserForm');
         const editUserUidInput = document.getElementById('editUserUid');
         const editUserEmailDisplay = document.getElementById('editUserEmailDisplay');
         const editUserNameInput = document.getElementById('editUserNameInput');
+        const sendUserResetBtn = document.getElementById('sendUserResetBtn');
         const closeEditModalBtn = document.getElementById('closeEditModalBtn');
+        const viewUserTxModal = document.getElementById('viewUserTxModal');
+        const viewUserTxTitle = document.getElementById('viewUserTxTitle');
+        const adminUserTxBody = document.getElementById('adminUserTxBody');
+        const closeViewTxModalBtn = document.getElementById('closeViewTxModalBtn');
         const confirmModal = document.getElementById('confirmModal');
         const confirmMessage = document.getElementById('confirmMessage');
         const confirmOkBtn = document.getElementById('confirmOkBtn');
@@ -729,6 +1005,7 @@
         function showPage(pageEl) {
             loadingPage.classList.remove('active');
             authPage.classList.remove('active');
+            forgotPasswordPage.classList.remove('active');
             appPage.classList.remove('active');
             pageEl.classList.add('active');
         }
@@ -739,7 +1016,7 @@
             if (toastTimer) clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
                 toastEl.classList.remove('show');
-            }, 3500);
+            }, 4000);
         }
 
         function openConfirm(message, onConfirm) {
@@ -763,8 +1040,60 @@
             return cleaned || 'مستخدم';
         }
 
+        // ================= تبديل وضع الدخول / حساب جديد =================
+        function setAuthMode(mode) {
+            isRegisterMode = (mode === 'register');
+            tabLogin.classList.toggle('active', !isRegisterMode);
+            tabRegister.classList.toggle('active', isRegisterMode);
+            registerNameGroup.style.display = isRegisterMode ? 'block' : 'none';
+            forgotPasswordContainer.style.display = isRegisterMode ? 'none' : 'block';
+            authDisplayNameInput.required = isRegisterMode;
+            authError.textContent = '';
+            authSuccess.textContent = '';
+            if (isRegisterMode) {
+                authSubmitBtn.textContent = 'إنشاء حساب جديد';
+                authSubmitBtn.classList.add('btn-income');
+            } else {
+                authSubmitBtn.textContent = 'دخول';
+                authSubmitBtn.classList.remove('btn-income');
+            }
+        }
+
+        tabLogin.addEventListener('click', () => setAuthMode('login'));
+        tabRegister.addEventListener('click', () => setAuthMode('register'));
+
+        openForgotBtn.addEventListener('click', () => {
+            resetEmailInput.value = authEmailInput.value.trim();
+            resetError.textContent = '';
+            resetSuccess.textContent = '';
+            showPage(forgotPasswordPage);
+        });
+
+        backToLoginBtn.addEventListener('click', () => {
+            setAuthMode('login');
+            showPage(authPage);
+        });
+
+        forgotForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            resetError.textContent = '';
+            resetSuccess.textContent = '';
+            const email = resetEmailInput.value.trim().toLowerCase();
+            if (!email) return;
+
+            sendResetBtn.disabled = true;
+            try {
+                await sendPasswordResetEmail(auth, email);
+                resetSuccess.textContent = 'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.';
+            } catch (error) {
+                resetError.textContent = mapAuthError(error);
+            } finally {
+                sendResetBtn.disabled = false;
+            }
+        });
+
         // ================= المصادقة وإدارة الملف الشخصي =================
-        async function ensureUserProfile(user) {
+        async function ensureUserProfile(user, explicitName = '') {
             const userPath = `users/${user.uid}`;
             const userRef = doc(db, 'users', user.uid);
             let snap;
@@ -776,7 +1105,7 @@
 
             if (!snap.exists()) {
                 const email = (user.email || '').trim().toLowerCase();
-                const displayName = sanitizeDisplayName(user.displayName, email);
+                const displayName = sanitizeDisplayName(explicitName || user.displayName, email);
                 const newProfile = {
                     uid: user.uid,
                     email,
@@ -808,25 +1137,73 @@
             }
         }
 
+        authForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            authError.textContent = '';
+            authSuccess.textContent = '';
+            const email = authEmailInput.value.trim().toLowerCase();
+            const password = authPasswordInput.value;
+            const displayName = authDisplayNameInput.value.trim();
+
+            if (!email || !password) return;
+            if (isRegisterMode && password.length < 6) {
+                authError.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.';
+                return;
+            }
+
+            isAuthActionRunning = true;
+            authSubmitBtn.disabled = true;
+            try {
+                if (isRegisterMode) {
+                    pendingDisplayName = displayName;
+                    const cred = await createUserWithEmailAndPassword(auth, email, password);
+                    await ensureUserProfile(cred.user, displayName);
+                    try {
+                        await sendEmailVerification(cred.user);
+                    } catch {
+                        // لا نوقف التسجيل إذا تعذر إرسال رسالة التفعيل مؤقتاً
+                    }
+                    showToast('تم إنشاء حسابك وحفظه بنجاح!', 'success');
+                } else {
+                    await signInWithEmailAndPassword(auth, email, password);
+                }
+                authForm.reset();
+            } catch (error) {
+                pendingDisplayName = '';
+                authError.textContent = mapAuthError(error);
+            } finally {
+                isAuthActionRunning = false;
+                authSubmitBtn.disabled = false;
+            }
+        });
+
         googleSignInBtn.addEventListener('click', async () => {
             authError.textContent = '';
+            authSuccess.textContent = '';
             googleSignInBtn.disabled = true;
             try {
                 await signInWithPopup(auth, googleProvider);
             } catch (error) {
-                const msg = error?.code === 'auth/popup-closed-by-user'
-                    ? 'تم إغلاق نافذة تسجيل الدخول قبل الإكمال.'
-                    : 'تعذر تسجيل الدخول بحساب Google. يرجى المحاولة مرة أخرى.';
-                authError.textContent = msg;
+                authError.textContent = mapAuthError(error);
             } finally {
                 googleSignInBtn.disabled = false;
+            }
+        });
+
+        resendVerifyBtn.addEventListener('click', async () => {
+            if (!currentUser) return;
+            try {
+                await sendEmailVerification(currentUser);
+                showToast('تم إرسال رابط التفعيل إلى بريدك الإلكتروني.', 'success');
+            } catch {
+                showToast('تعذر إرسال رابط التفعيل الآن، يرجى المحاولة لاحقاً.', 'error');
             }
         });
 
         logoutBtn.addEventListener('click', async () => {
             try {
                 await signOut(auth);
-            } catch (error) {
+            } catch {
                 showToast('حدث خطأ أثناء تسجيل الخروج.', 'error');
             }
         });
@@ -838,29 +1215,30 @@
                 isUserAdmin = false;
                 cachedTransactions = [];
                 cachedAdminUsers = [];
+                verifyBanner.classList.remove('show');
                 resetForm();
+                setAuthMode('login');
                 showPage(authPage);
-                return;
-            }
-
-            if (!user.emailVerified) {
-                authError.textContent = 'يرجى استخدام حساب Google موثّق بالبريد الإلكتروني.';
-                await signOut(auth);
                 return;
             }
 
             showPage(loadingPage);
             try {
-                const profile = await ensureUserProfile(user);
+                const profile = await ensureUserProfile(user, pendingDisplayName);
+                pendingDisplayName = '';
+
                 if (profile.banned) {
-                    authError.textContent = 'عذراً، تم حظر هذا الحساب من قبل المسؤول!';
                     await signOut(auth);
+                    authError.textContent = 'عذراً، تم حظر هذا الحساب من قبل المسؤول!';
                     return;
                 }
 
                 currentUser = user;
                 currentProfile = profile;
                 isUserAdmin = await checkIsAdmin(user);
+
+                const isUnverifiedAdminEmail = (user.email || '').trim().toLowerCase() === ADMIN_EMAIL && !user.emailVerified;
+                verifyBanner.classList.toggle('show', isUnverifiedAdminEmail);
 
                 welcomeEmail.textContent = `البريد: ${profile.email}`;
                 navAdmin.style.display = isUserAdmin ? 'inline-block' : 'none';
@@ -870,8 +1248,10 @@
                 switchTab('entry');
                 await loadTransactions();
             } catch (error) {
-                showPage(authPage);
-                authError.textContent = 'تعذر تحميل بيانات الحساب من قاعدة البيانات. يرجى المحاولة مجدداً.';
+                if (!isAuthActionRunning) {
+                    showPage(authPage);
+                    authError.textContent = 'تعذر تحميل بيانات الحساب من قاعدة البيانات. يرجى المحاولة مجدداً.';
+                }
             }
         });
 
@@ -907,7 +1287,7 @@
         });
         navAdmin.addEventListener('click', () => switchTab('admin'));
 
-        // ================= إدارة العمليات (Transactions) =================
+        // ================= إدارة العمليات (خاصة بالمستخدم المسجل فقط) =================
         async function loadTransactions() {
             if (!currentUser) return;
             const path = `users/${currentUser.uid}/transactions`;
@@ -1006,7 +1386,7 @@
                         updatedAt: serverTimestamp()
                     });
                     await batch.commit();
-                    showToast('تم حفظ الحركة في قاعدة البيانات بنجاح.', 'success');
+                    showToast('تم حفظ الحركة في حسابك بنجاح.', 'success');
                 } else {
                     const txRef = doc(db, 'users', currentUser.uid, 'transactions', editId);
                     await updateDoc(txRef, {
@@ -1167,7 +1547,7 @@
             });
         }
 
-        // ================= لوحة تحكم المسؤول =================
+        // ================= لوحة تحكم المسؤول (حصرية لـ ahmed.adelgin@gmail.com) =================
         async function loadAdminUsers() {
             if (!isUserAdmin) return;
             try {
@@ -1204,8 +1584,7 @@
                 strong.textContent = userData.email;
                 tdEmail.appendChild(strong);
                 if (isThisAdmin) {
-                    const label = document.createTextNode(' (المسؤول)');
-                    tdEmail.appendChild(label);
+                    tdEmail.appendChild(document.createTextNode(' (المسؤول)'));
                 }
 
                 const tdName = document.createElement('td');
@@ -1221,41 +1600,40 @@
                 tdStatus.appendChild(statusBadge);
 
                 const tdActions = document.createElement('td');
+                const actionsWrap = document.createElement('div');
+                actionsWrap.className = 'admin-row-actions';
+
+                const viewBtn = document.createElement('button');
+                viewBtn.type = 'button';
+                viewBtn.className = 'mini-btn purple';
+                viewBtn.textContent = 'البيانات';
+                viewBtn.addEventListener('click', () => openViewUserTransactions(userData));
+                actionsWrap.appendChild(viewBtn);
 
                 const editBtn = document.createElement('button');
                 editBtn.type = 'button';
-                editBtn.className = 'nav-btn';
-                editBtn.style.background = '#dbeafe';
-                editBtn.style.color = 'var(--primary)';
-                editBtn.style.padding = '5px 10px';
-                editBtn.style.fontSize = '0.8rem';
-                editBtn.style.marginLeft = '4px';
+                editBtn.className = 'mini-btn primary';
                 editBtn.textContent = 'تعديل';
                 editBtn.addEventListener('click', () => openEditModal(userData));
-                tdActions.appendChild(editBtn);
+                actionsWrap.appendChild(editBtn);
 
                 if (userData.uid !== currentUser.uid) {
                     const banBtn = document.createElement('button');
                     banBtn.type = 'button';
-                    banBtn.className = `nav-btn ${userData.banned ? 'btn-income' : ''}`;
-                    banBtn.style.marginLeft = '4px';
-                    banBtn.style.padding = '5px 10px';
-                    banBtn.style.fontSize = '0.8rem';
+                    banBtn.className = `mini-btn ${userData.banned ? 'success' : ''}`;
                     banBtn.textContent = userData.banned ? 'إلغاء الحظر' : 'حظر';
                     banBtn.addEventListener('click', () => toggleBanUser(userData));
-                    tdActions.appendChild(banBtn);
+                    actionsWrap.appendChild(banBtn);
 
                     const delBtn = document.createElement('button');
                     delBtn.type = 'button';
-                    delBtn.className = 'delete-btn';
-                    delBtn.style.background = 'none';
-                    delBtn.style.border = 'none';
-                    delBtn.style.cursor = 'pointer';
-                    delBtn.style.fontSize = '0.85rem';
+                    delBtn.className = 'mini-btn danger';
                     delBtn.textContent = 'مسح';
                     delBtn.addEventListener('click', () => requestDeleteUser(userData));
-                    tdActions.appendChild(delBtn);
+                    actionsWrap.appendChild(delBtn);
                 }
+
+                tdActions.appendChild(actionsWrap);
 
                 tr.appendChild(tdEmail);
                 tr.appendChild(tdName);
@@ -1266,6 +1644,62 @@
             });
         }
 
+        // إضافة حساب جديد دون تسجيل خروج المسؤول باستخدام تطبيق Firebase ثانوي مؤقت
+        openAddUserBtn.addEventListener('click', () => {
+            addUserForm.reset();
+            addUserError.textContent = '';
+            addUserModal.classList.add('active');
+        });
+
+        closeAddUserModalBtn.addEventListener('click', () => {
+            addUserModal.classList.remove('active');
+        });
+
+        addUserForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!isUserAdmin) return;
+
+            addUserError.textContent = '';
+            const displayName = sanitizeDisplayName(addUserNameInput.value, addUserEmailInput.value);
+            const email = addUserEmailInput.value.trim().toLowerCase();
+            const password = addUserPasswordInput.value;
+
+            if (!email || password.length < 6) {
+                addUserError.textContent = 'يرجى إدخال بريد صحيح وكلمة مرور لا تقل عن 6 أحرف.';
+                return;
+            }
+
+            addUserSubmitBtn.disabled = true;
+            let secondaryApp = null;
+            try {
+                secondaryApp = initializeApp(firebaseConfig, `admin-add-${Date.now()}`);
+                const secondaryAuth = getAuth(secondaryApp);
+                const secondaryDb = getFirestore(secondaryApp, firebaseConfig.firestoreDatabaseId);
+                const cred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+                await setDoc(doc(secondaryDb, 'users', cred.user.uid), {
+                    uid: cred.user.uid,
+                    email,
+                    displayName,
+                    banned: false,
+                    transactionCount: 0,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                });
+                await signOut(secondaryAuth);
+                addUserModal.classList.remove('active');
+                showToast('تم إنشاء وحفظ الحساب الجديد بنجاح.', 'success');
+                await loadAdminUsers();
+            } catch (error) {
+                addUserError.textContent = mapAuthError(error);
+            } finally {
+                if (secondaryApp) {
+                    try { await deleteApp(secondaryApp); } catch {}
+                }
+                addUserSubmitBtn.disabled = false;
+            }
+        });
+
+        // تعديل بيانات حساب
         function openEditModal(userData) {
             editUserUidInput.value = userData.uid;
             editUserEmailDisplay.value = userData.email;
@@ -1296,6 +1730,95 @@
                 showToast('تعذر تحديث بيانات الحساب.', 'error');
                 handleFirestoreError(error, OperationType.UPDATE, path);
             }
+        });
+
+        sendUserResetBtn.addEventListener('click', async () => {
+            const email = editUserEmailDisplay.value.trim().toLowerCase();
+            if (!email) return;
+            try {
+                await sendPasswordResetEmail(auth, email);
+                showToast(`تم إرسال رابط تغيير كلمة المرور إلى ${email}.`, 'success');
+            } catch (error) {
+                showToast(mapAuthError(error), 'error');
+            }
+        });
+
+        // عرض وإدارة عمليات مستخدم معين للأدمن
+        async function openViewUserTransactions(userData) {
+            viewUserTxTitle.textContent = `عمليات الحساب: ${userData.email}`;
+            adminUserTxBody.textContent = '';
+            viewUserTxModal.classList.add('active');
+
+            const path = `users/${userData.uid}/transactions`;
+            try {
+                const snap = await getDocs(query(collection(db, 'users', userData.uid, 'transactions'), limit(100)));
+                const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+                rows.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                if (rows.length === 0) {
+                    const tr = document.createElement('tr');
+                    const td = document.createElement('td');
+                    td.colSpan = 5;
+                    td.className = 'empty-state';
+                    td.textContent = 'لا توجد حركات لهذا الحساب.';
+                    tr.appendChild(td);
+                    adminUserTxBody.appendChild(tr);
+                    return;
+                }
+
+                rows.forEach((tx) => {
+                    const tr = document.createElement('tr');
+                    const tdDate = document.createElement('td');
+                    tdDate.textContent = tx.date;
+                    const tdTitle = document.createElement('td');
+                    tdTitle.textContent = tx.title;
+                    const tdCat = document.createElement('td');
+                    tdCat.textContent = tx.category;
+                    const tdAmount = document.createElement('td');
+                    tdAmount.style.fontWeight = '700';
+                    tdAmount.style.color = tx.type === 'income' ? 'var(--success)' : 'var(--danger)';
+                    tdAmount.textContent = `${tx.type === 'income' ? '+' : '-'}${formatMoney(tx.amount)}`;
+
+                    const tdDel = document.createElement('td');
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'mini-btn danger';
+                    delBtn.textContent = 'حذف';
+                    delBtn.addEventListener('click', () => {
+                        openConfirm('هل أنت متأكد من حذف هذه الحركة من حساب المستخدم؟', async () => {
+                            try {
+                                const batch = writeBatch(db);
+                                batch.delete(doc(db, 'users', userData.uid, 'transactions', tx.id));
+                                batch.update(doc(db, 'users', userData.uid), {
+                                    transactionCount: increment(-1),
+                                    updatedAt: serverTimestamp()
+                                });
+                                await batch.commit();
+                                showToast('تم حذف الحركة.', 'success');
+                                await openViewUserTransactions(userData);
+                                await loadAdminUsers();
+                            } catch (err) {
+                                handleFirestoreError(err, OperationType.DELETE, `${path}/${tx.id}`);
+                            }
+                        });
+                    });
+                    tdDel.appendChild(delBtn);
+
+                    tr.appendChild(tdDate);
+                    tr.appendChild(tdTitle);
+                    tr.appendChild(tdCat);
+                    tr.appendChild(tdAmount);
+                    tr.appendChild(tdDel);
+                    adminUserTxBody.appendChild(tr);
+                });
+            } catch (error) {
+                showToast('تعذر تحميل عمليات الحساب.', 'error');
+                handleFirestoreError(error, OperationType.LIST, path);
+            }
+        }
+
+        closeViewTxModalBtn.addEventListener('click', () => {
+            viewUserTxModal.classList.remove('active');
         });
 
         async function toggleBanUser(userData) {
