@@ -907,13 +907,13 @@
             const code = error?.code || '';
             switch (code) {
                 case 'auth/operation-not-allowed':
-                    return 'يرجى تفعيل تسجيل الدخول بالبريد وكلمة المرور (Email/Password) من لوحة تحكم Firebase Console ← Authentication ← Sign-in method، أو استخدم زر Google.';
+                    return 'يرجى تفعيل تسجيل الدخول بالبريد وكلمة المرور (Email/Password) من لوحة تحكم Firebase Console ← Authentication ← Sign-in method، أو اكتب بريدك الأساسي واضغط زر Google.';
                 case 'auth/email-already-in-use':
                     return 'هذا البريد الإلكتروني مسجل مسبقاً، قم بتسجيل الدخول.';
                 case 'auth/invalid-credential':
                 case 'auth/wrong-password':
                 case 'auth/user-not-found':
-                    return 'البريد الإلكتروني أو كلمة المرور غير صحيحة!';
+                    return 'البريد الإلكتروني أو كلمة المرور غير صحيحة! (تأكد أنك أنشأت الحساب من تبويب "حساب جديد" أولاً)';
                 case 'auth/weak-password':
                     return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.';
                 case 'auth/invalid-email':
@@ -922,8 +922,20 @@
                     return 'محاولات كثيرة جداً، يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.';
                 case 'auth/popup-closed-by-user':
                     return 'تم إغلاق نافذة تسجيل الدخول قبل الإكمال.';
+                case 'auth/popup-blocked':
+                    return 'المتصفح حجب نافذة تسجيل الدخول. يرجى السماح بالنوافذ المنبثقة (Pop-ups) لهذا الموقع والمحاولة مجدداً.';
+                case 'auth/unauthorized-domain':
+                    return 'هذا النطاق غير مضاف في Authorized domains داخل Firebase Console ← Authentication ← Settings.';
+                case 'auth/account-exists-with-different-credential':
+                    return 'هذا البريد مسجل بطريقة دخول مختلفة. يرجى الدخول بنفس الطريقة التي استخدمتها سابقاً.';
+                case 'auth/user-disabled':
+                    return 'تم تعطيل هذا الحساب من إعدادات Firebase Authentication.';
+                case 'auth/network-request-failed':
+                    return 'فشل الاتصال بالشبكة. تأكد من اتصالك بالإنترنت وحاول مجدداً.';
                 default:
-                    return 'تعذر إتمام العملية. يرجى التحقق من البيانات والمحاولة مرة أخرى.';
+                    return code
+                        ? `تعذر إتمام العملية (${code}). يرجى المحاولة مرة أخرى.`
+                        : 'تعذر إتمام العملية. يرجى التحقق من البيانات والمحاولة مرة أخرى.';
             }
         }
 
@@ -1104,6 +1116,8 @@
 
         authEmailInput.addEventListener('input', updateAdminGoogleVisibility);
         authEmailInput.addEventListener('change', updateAdminGoogleVisibility);
+        authEmailInput.addEventListener('blur', updateAdminGoogleVisibility);
+        setTimeout(updateAdminGoogleVisibility, 250);
 
         tabLogin.addEventListener('click', () => setAuthMode('login'));
         tabRegister.addEventListener('click', () => setAuthMode('register'));
@@ -1139,37 +1153,52 @@
         });
 
         // ================= المصادقة وإدارة الملف الشخصي =================
+        const profileInitPromises = new Map();
+
         async function ensureUserProfile(user, explicitName = '') {
-            const userPath = `users/${user.uid}`;
-            const userRef = doc(db, 'users', user.uid);
-            let snap;
-            try {
-                snap = await getDoc(userRef);
-            } catch (error) {
-                handleFirestoreError(error, OperationType.GET, userPath);
+            if (profileInitPromises.has(user.uid)) {
+                return profileInitPromises.get(user.uid);
             }
 
-            if (!snap.exists()) {
-                const email = (user.email || '').trim().toLowerCase();
-                const displayName = sanitizeDisplayName(explicitName || user.displayName, email);
-                const newProfile = {
-                    uid: user.uid,
-                    email,
-                    displayName,
-                    banned: false,
-                    transactionCount: 0,
-                    createdAt: serverTimestamp(),
-                    updatedAt: serverTimestamp()
-                };
+            const initTask = (async () => {
+                const userPath = `users/${user.uid}`;
+                const userRef = doc(db, 'users', user.uid);
+                let snap;
                 try {
-                    await setDoc(userRef, newProfile);
+                    snap = await getDoc(userRef);
                 } catch (error) {
-                    handleFirestoreError(error, OperationType.CREATE, userPath);
+                    handleFirestoreError(error, OperationType.GET, userPath);
                 }
-                return { uid: user.uid, email, displayName, banned: false, transactionCount: 0 };
-            }
 
-            return { id: snap.id, ...snap.data() };
+                if (!snap.exists()) {
+                    const email = (user.email || '').trim().toLowerCase();
+                    const displayName = sanitizeDisplayName(explicitName || user.displayName, email);
+                    const newProfile = {
+                        uid: user.uid,
+                        email,
+                        displayName,
+                        banned: false,
+                        transactionCount: 0,
+                        createdAt: serverTimestamp(),
+                        updatedAt: serverTimestamp()
+                    };
+                    try {
+                        await setDoc(userRef, newProfile);
+                    } catch (error) {
+                        handleFirestoreError(error, OperationType.CREATE, userPath);
+                    }
+                    return { uid: user.uid, email, displayName, banned: false, transactionCount: 0 };
+                }
+
+                return { id: snap.id, ...snap.data() };
+            })();
+
+            profileInitPromises.set(user.uid, initTask);
+            try {
+                return await initTask;
+            } finally {
+                profileInitPromises.delete(user.uid);
+            }
         }
 
         async function checkIsAdmin(user) {
@@ -1203,7 +1232,6 @@
                 if (isRegisterMode) {
                     pendingDisplayName = displayName;
                     const cred = await createUserWithEmailAndPassword(auth, email, password);
-                    await ensureUserProfile(cred.user, displayName);
                     try {
                         await sendEmailVerification(cred.user);
                     } catch {
@@ -1214,6 +1242,7 @@
                     await signInWithEmailAndPassword(auth, email, password);
                 }
                 authForm.reset();
+                updateAdminGoogleVisibility();
             } catch (error) {
                 pendingDisplayName = '';
                 authError.textContent = mapAuthError(error);
@@ -1299,12 +1328,20 @@
                 authError.textContent = '';
 
                 showPage(appPage);
-                switchTab('entry');
-                await loadTransactions();
+                if (isMainAdminEmail || isUserAdmin) {
+                    switchTab('admin');
+                    loadTransactions().catch(() => {});
+                } else {
+                    switchTab('entry');
+                    await loadTransactions();
+                }
             } catch (error) {
                 if (!isAuthActionRunning) {
                     showPage(authPage);
-                    authError.textContent = 'تعذر تحميل بيانات الحساب من قاعدة البيانات. يرجى المحاولة مجدداً.';
+                    const detail = error instanceof Error ? error.message : String(error);
+                    authError.textContent = detail.includes('permission') || detail.includes('PERMISSION_DENIED')
+                        ? 'رفضت قاعدة البيانات الصلاحية. يرجى إعادة تسجيل الدخول أو التحقق من تفعيل الحساب.'
+                        : 'تعذر تحميل بيانات الحساب من قاعدة البيانات. يرجى المحاولة مجدداً.';
                 }
             }
         });
