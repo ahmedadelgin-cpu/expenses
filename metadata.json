@@ -1,0 +1,5 @@
+{
+  "name": "تطبيق الحسابات الشخصية - لوحة تحكم المسؤول",
+  "description": "Personal expense and income tracker with admin dashboard imported from GitHub repository ahmedadelgin-cpu/expenses.",
+  "requestFramePermissions": []
+}
